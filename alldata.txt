@@ -97,6 +97,75 @@ pip install uvicorn
 python -m uvicorn main:app --reload
 
 
+============================================================================
+============================================================================
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+import pickle
+import numpy as np
+
+app = FastAPI(title="Student Package Prediction API")
+
+# Load trained model
+with open("package_model.pkl", "rb") as file:
+    model = pickle.load(file)
+
+
+# Input data
+class StudentData(BaseModel):
+    cgpa: float = Field(ge=0, le=10)
+    marks: float = Field(ge=0, le=100)
+
+
+# Home endpoint
+@app.get("/")
+def home():
+    return {"message": "Package Prediction API is running"}
+
+
+# Prediction endpoint
+@app.post("/predict")
+def predict_package(data: StudentData):
+
+    try:
+        # Prepare input
+        input_data = np.array([[
+            data.cgpa,
+            data.marks
+        ]])
+
+        # Predict package
+        prediction = model.predict(input_data)
+
+        package = float(prediction[0])
+
+        if package < 0:
+            raise HTTPException(
+                status_code=500,
+                detail="Invalid package prediction"
+            )
+
+        return {
+            "cgpa": data.cgpa,
+            "marks": data.marks,
+            "predicted_package": round(package, 2),
+            "unit": "LPA",
+            "message": "Package predicted successfully"
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Error while predicting package"
+        )
+
+
+===================================================================================
+===================================================================================
+
 
 
 Q1 dokerfile
@@ -138,7 +207,8 @@ docker build -t hello-api .
 docker run -it -p 8080:8000 --name hello-container hello-api
 
 
-
+==================================================================================
+==================================================================================
 
 
 Q2 dokerfile
@@ -182,7 +252,8 @@ docker build -t student-api .
 
 docker run -it -p 8080:8000 --name student-container student-api
 
-
+=========================================================================
+===========================================================================
 
 
 Q3  dokerfile
@@ -217,7 +288,8 @@ docker build -t text-app .
 
 docker run -it --name my-input-container -v "${PWD}/data:/app/data" text-app
 
-
+========================================================================================
+========================================================================================
 
 
 
@@ -263,6 +335,8 @@ docker rm old-container
 docker run -it --name new-volume-container -v mydata:/app/data text-app
 
 
+=================================================================================
+=================================================================================
 
 
 
@@ -349,6 +423,10 @@ docker compose up --build -d
 docker compose up -d
 
 docker exec -it (mysql-db1 url)  mysql -u studentuser -p
+
+======================================================================================
+======================================================================================
+
 
 
 
@@ -479,7 +557,8 @@ docker compose up -d --build
 
 docker compose down
 
-
+==================================================================
+==================================================================
 
 
 Q7. dokerfile
@@ -541,6 +620,8 @@ docker network inspect college-network
 docker run --rm college-client
 
 
+==================================================================
+==================================================================
 
 
 
@@ -595,6 +676,8 @@ ngrok http 8000
 
 
 
+==================================================================
+==================================================================
 
 
 
