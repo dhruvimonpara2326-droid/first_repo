@@ -1,0 +1,605 @@
+import json
+from fastapi import FastAPI,HTTPException,Path 
+# as FastAPIPath
+from pydantic import BaseModel,Field
+# from pathlib import Path
+
+# data = Path("movies.json")
+app = FastAPI(title="Movies")
+
+
+def readbook():
+  with open("movies.json","r") as file:
+    return json.load(file)
+
+class Book(BaseModel):
+  title : str 
+  author : str
+  rating : float = Field(ge=0,le=10)
+  duration : int = Field(gt=0)
+  
+
+def writebook(book):
+  with open("movies.json","w") as file:
+   return json.dump(book,file)
+
+  
+
+@app.get("/movie")
+def getbook():
+  return readbook()
+
+@app.post("/movie")
+def addbook(book:Book):
+  books = readbook()
+  if any(b["title"].lower() == book.title.lower() for b in books):
+    raise HTTPException(status_code=409,detail="Already exists")
+
+  new_id = max((i["id"] for i in books),default=0)+1
+  new_book = {"id":new_id,**book.dict()}
+  books.append(new_book)
+  writebook(books)
+  print("Added successfully")
+
+@app.get("/book/sorted")
+def sortbook():
+  book = readbook()
+  return sorted(
+
+    book,
+    key = lambda b:b["rating"],
+    reverse=True
+  )
+
+@app.delete("/movie/{id}")
+def deletebook(
+  id:int = Path(...,examples=[1])
+):
+  book = readbook()
+  
+  updated = [b for b in book if b["id"] != id]
+  if len(updated) == len(book):
+    raise HTTPException(status_code=400,detail="already exists")
+
+  writebook(updated)
+  return {"message":"Deleted succesfully"}
+
+@app.put("/book/{id}")
+def updatebook(id:int, book:Book):
+  books = readbook()
+
+  for i, b in enumerate(books):
+    if b["id"] == id:
+      books[i] = {"id":id,**book.model_dump()}
+      writebook(books)
+      return {"message":"Updated successfully"}
+
+  raise HTTPException(status_code=404,detail="Not found")
+
+@app.patch("/book/{id}/{duration}")
+def updateprice(id:int, duration:int):
+
+  books = readbook()
+
+  for b in books:
+    if b["id"] == id:
+      b["duration"] = duration
+      writebook(books)
+      return {"message":"Price updated successfully"}
+
+  raise HTTPException(status_code=404,detail="Not found")
+
+
+
+pip install fastapi
+pip install uvicorn
+
+python -m uvicorn main:app --reload
+
+
+
+
+Q1 dokerfile
+
+
+
+FROM python:3.11
+
+
+WORKDIR /app
+
+RUN pip install fastapi uvicorn
+
+COPY main.py .
+
+EXPOSE 8000
+
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+
+main.py
+
+from fastapi import FastAPI
+
+app = FastAPI()
+
+# GET endpoint
+@app.get("/hello")
+def hello():
+    return {
+        "message": "Hello World!"
+    }
+
+
+
+docker build -t hello-api .
+
+
+docker run -it -p 8080:8000 --name hello-container hello-api
+
+
+
+
+
+Q2 dokerfile
+
+FROM python:3.11
+WORKDIR /app
+RUN pip install fastapi uvicorn
+COPY main.py .
+EXPOSE 8000
+CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]
+
+
+main.py
+
+from fastapi import FastAPI
+
+app=FastAPI()
+@app.get("/")
+def home():
+    return {"message":"welcome to student api"}
+@app.get("/students")
+def get_students():
+    return {
+        "id":1,
+        "name":"John Doe",
+        "age":20,
+    }
+@app.get("/percentage/{marks}/{total}")
+def calculate_percentage(marks:int,total:int):
+    percentage=(marks/total)*100
+    return{
+        "percentage":percentage,
+        "marks":marks,
+        "total":total
+    }
+
+
+
+
+docker build -t student-api .
+
+docker run -it -p 8080:8000 --name student-container student-api
+
+
+
+
+Q3  dokerfile
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY main.py .
+RUN mkdir -p /app/data
+CMD ["python","-u","main.py"]
+
+
+main.py
+
+import os
+FILE_PATH = "/app/data/data.txt"
+
+print("docker volume practical")
+
+while True:
+    user_input=input("enter data or type exit to terminate: ")
+    if user_input.lower()=="exit":
+        print("terminated")
+        break
+    with open(FILE_PATH,"a")as f:
+        f.write(user_input +" :\n")
+    print("data saved to file")
+    
+
+
+
+docker build -t text-app .
+
+docker run -it --name my-input-container -v "${PWD}/data:/app/data" text-app
+
+
+
+
+
+Q4 dokerfile
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY main.py .
+RUN mkdir -p /app/data
+CMD ["python","-u","main.py"]
+
+
+main.py
+
+import os
+
+FILE_PATH = "/app/data/user_data.txt"
+
+print("docker volume practical")
+
+if os.path.exists(FILE_PATH):
+    with open(FILE_PATH,"r") as f:
+        print("previous data in file:")
+        print(f.read())
+
+while True:
+    user_input=input("enter data or type exit to terminate: ")
+    if user_input.lower()=="exit":
+        print("terminated")
+        break
+    with open(FILE_PATH,"a")as f:
+        f.write(user_input +":\b")
+    print("data saved to file")
+
+
+
+docker build -t text-app .
+
+docker run -it --name new-volume-container -v mydata:/app/data text-app
+
+docker rm old-container
+
+docker run -it --name new-volume-container -v mydata:/app/data text-app
+
+
+
+
+
+Q5 dokerfile
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY main.py .
+RUN pip install fastapi uvicorn mysql-connector-python
+EXPOSE 8000
+CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]
+
+
+main.py
+
+
+import os
+import mysql.connector
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app=FastAPI()
+
+DB_CONFIG={
+    "host":os.getenv("DB_HOST","mysql-db"),
+    "user":os.getenv("DB_USER","studentuser"),
+    "password":os.getenv("DB_PASSWORD","studentpass"),
+    "database":os.getenv("DB_NAME","college")
+    }
+
+def get_connection():
+    return mysql.connector.connect(**DB_CONFIG)
+
+@app.on_event("startup")
+def create_table():
+    connection=get_connection()
+    cursor=connection.cursor()
+    cursor.execute("""
+                   CREATE TABLE IF NOT EXISTS students(
+                   id INT AUTO_INCREMENT PRIMARY KEY,
+                   name VARCHAR(100) NOT NULL,
+                   course VARCHAR(100) NOT NULL,
+                   age INT NOT NULL)""")
+    connection.commit()
+    cursor.close()
+    connection.close()
+
+class Student(BaseModel):
+    name:str
+    course:str
+    age:int
+
+@app.get("/")
+def home():
+    return {"message":"Welcome to the Student API"}
+
+@app.post("/students")
+def add_student(student:Student):
+    connection=get_connection()
+    cursor=connection.cursor()
+    cursor.execute("INSERT INTO students(name,course,age) VALUES(%s,%s,%s)",(student.name,student.course,student.age))
+
+    connection.commit()
+    student_id=cursor.lastrowid
+    cursor.close()
+    connection.close()
+
+    return {"message":"Student added successfully","student_id":student_id}
+@app.get("/students")
+def get_students():
+    connection=get_connection()
+    cursor=connection.cursor(dictionary=True)
+    cursor.execute("SELECT * FROM students")
+    students=cursor.fetchall()
+
+    cursor.close()
+    connection.close()
+    return {"students":students}
+
+
+
+docker compose up --build -d
+
+docker compose up -d
+
+docker exec -it (mysql-db1 url)  mysql -u studentuser -p
+
+
+
+Q6 dokerfile
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirement.txt .
+RUN pip install -r requirement.txt
+COPY main.py .
+EXPOSE 8000
+CMD ["uvicorn","main:app","--host","0.0.0.0","--port","8000"]
+
+main.py
+
+import os
+import mysql.connector
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+def get_connection():
+    return mysql.connector.connect(
+        host=os.getenv("DB_HOST", "mysql-db"),
+        user=os.getenv("DB_USER", "studentuser"),
+        password=os.getenv("DB_PASSWORD", "studentpass"),
+        database=os.getenv("DB_NAME", "college")
+    )
+
+@app.on_event("startup")
+def create_table():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS students (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100),
+            marks INT
+        )
+    """)
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+
+class Student(BaseModel):
+    name: str
+    marks: int
+
+
+@app.get("/")
+def home():
+    return {"message": "Student API is running!"}
+
+
+@app.post("/students")
+def add_student(student: Student):
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "INSERT INTO students (name, marks) VALUES (%s, %s)",
+        (student.name, student.marks)
+    )
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+
+    return {"message": "Student added successfully"}
+
+
+@app.get("/students")
+def get_students():
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("SELECT * FROM students")
+    data = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return data
+
+requirement.txt
+
+fastapi
+uvicorn
+mysql-connector-python
+
+compose.yaml
+
+services:
+
+  api:
+    build: .
+    # container_name: student-api
+    ports:
+      - "8001:8000"
+    environment:
+      DB_HOST: mysql-db
+      DB_USER: studentuser
+      DB_PASSWORD: studentpass
+      DB_NAME: college
+    depends_on:
+      - mysql-db
+
+  mysql-db:
+    image: mysql:8.0
+    # container_name: student-database
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: college
+      MYSQL_USER: studentuser
+      MYSQL_PASSWORD: studentpass
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:
+
+
+docker compose up -d --build
+
+docker compose down
+
+
+
+
+Q7. dokerfile
+
+
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN pip install mysql-connector-python
+
+COPY main.py .
+
+CMD ["python", "main.py"]
+
+
+main.py
+
+
+
+import mysql.connector
+
+db = mysql.connector.connect(
+    host="college-db",
+    user="root",
+    password="root123",
+    database="college"
+)
+
+cursor = db.cursor()
+
+cursor.execute("SELECT DATABASE()")
+
+result = cursor.fetchone()
+
+print("Successfully connected to MySQL!")
+print("Database:", result[0])
+
+db.close()
+
+
+docker network create college-network
+
+docker network ls
+
+docker run -d `
+  --name college-db `
+  --network college-network `
+  -e MYSQL_ROOT_PASSWORD=root123 `
+  -e MYSQL_DATABASE=college `
+  mysql:8.4
+
+
+docker run --rm --network college-network college-client
+
+docker network inspect college-network
+
+
+docker run --rm college-client
+
+
+
+
+
+::-----deployment-----::
+
+
+cd "DD" 
+docker pull ubuntu:24.04
+
+docker run -it --name iris-server `
+  -p 8000:8000 `
+  -p 8501:8501 `
+  --mount "type=bind,source=$($PWD.Path),target=/app" `
+  ubuntu:24.04 bash
+
+
+apt update
+
+apt install -y python3 python3-pip python3-venv
+
+python3 -m venv /opt/venv
+
+source /opt/venv/bin/activate
+
+pip install -r /app/requirements.txt
+
+ls -l /app
+
+cd /app
+
+uvicorn main:app --host 0.0.0.0 --port 8000 > /tmp/fastapi.log 2>&1 & cat /tmp/fastapi.log
+
+streamlit run iris_ui.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+
+
+
+Open the CMD and run this command : 
+
+Ipconfig
+
+
+
+Now go to the ngrok website and login (https://ngrok.com/)
+And go to the “your auth token”
+
+
+
+winget install ngrok -s msstore
+
+ngrok config add-authtoken YOUR_AUTHTOKEN (here paste the auth token u just copied  )
+ngrok http 8000
+
+
+
+
+
+
+
+cloudflared
+
+
+.\cloudflared.exe tunnel --url http://localhost:8000
