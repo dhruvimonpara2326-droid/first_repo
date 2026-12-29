@@ -89,7 +89,7 @@ def updateprice(id:int, duration:int):
 
   raise HTTPException(status_code=404,detail="Not found")
 
-
+======== run command ≈====≈===
 
 pip install fastapi
 pip install uvicorn
@@ -162,9 +162,1003 @@ def predict_package(data: StudentData):
             detail="Error while predicting package"
         )
 
+========run command ==========
+
+pip install fastapi uvicorn scikit-learn joblib numpy
+
+python test.py
+
+streamlit run main.py
+
 
 ===================================================================================
 ===================================================================================
+
+
+
+ Que 1 
+
+ 
+ student_result.json
+
+ [
+    {"id": 1, "name": "Amit", "marks": 85, "total": 100},
+    {"id": 2, "name": "Riya", "marks": 60, "total": 100}
+]
+
+main.py
+
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("student_result.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("student_result.json", "w") as f:
+        json.dump(data, f)
+
+class Student(BaseModel):
+    name: str
+    marks: int = Field(ge=0)
+    total: int = Field(gt=0)
+
+@app.post("/students")
+def add_student(s: Student):
+    data = read_data()
+
+    if s.marks > s.total:
+        raise HTTPException(422, "Invalid marks")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **s.dict()})
+
+    write_data(data)
+    return {"message": "Student added"}
+
+@app.get("/students")
+def get_students():
+    data = read_data()
+    result = [s for s in data if s["marks"] > 70]
+    return result
+
+@app.put("/students/{id}")
+def update_student(id: int, s: Student):
+    data = read_data()
+
+    if s.marks > s.total:
+        raise HTTPException(422, "Invalid marks")
+
+    for i in range(len(data)):
+        if data[i]["id"] == id:
+            data[i] = {"id": id, **s.dict()}
+            write_data(data)
+            return {"message": "Student updated"}
+
+    raise HTTPException(404, "Student not found")
+
+
+≈===≈===============≈====≈===≈===============≈====
+
+
+
+Que 2 
+
+employee_salary.json 
+
+[
+    {"id": 1, "name": "Amit", "department": "IT", "salary": 20000}
+]
+
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("employee_salary.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("employee_salary.json", "w") as f:
+        json.dump(data, f)
+
+class Employee(BaseModel):
+    name: str
+    department: str
+    salary: float = Field(gt=0)
+
+@app.post("/employees")
+def add_employee(e: Employee):
+    data = read_data()
+
+    if not e.department.strip():
+        raise HTTPException(400, "Department required")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **e.dict()})
+
+    write_data(data)
+    return {"message": "Employee added"}
+
+@app.get("/employees/{id}/annual")
+def annual_salary(id: int):
+    data = read_data()
+
+    for e in data:
+        if e["id"] == id:
+            return {"annual_salary": e["salary"] * 12}
+
+    raise HTTPException(404, "Employee not found")
+
+@app.delete("/employees/{id}")
+def delete_employee(id: int):
+    data = read_data()
+    new_data = [e for e in data if e["id"] != id]
+
+    if len(data) == len(new_data):
+        raise HTTPException(404, "Employee not found")
+
+    write_data(new_data)
+    return {"message": "Employee deleted"}
+
+===================================================================================
+
+
+
+Que 3 
+
+
+product_discount.json
+
+[
+    {"id": 1, "name": "Laptop", "category": "Electronics", "price": 50000}
+]
+
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("product_discount.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("product_discount.json", "w") as f:
+        json.dump(data, f)
+
+class Product(BaseModel):
+    name: str
+    category: str
+    price: float = Field(gt=0)
+
+@app.post("/products")
+def add_product(p: Product):
+    data = read_data()
+
+    if not p.name.strip():
+        raise HTTPException(400, "Product name required")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **p.dict()})
+
+    write_data(data)
+    return {"message": "Product added"}
+
+@app.get("/products/discount")
+def discount():
+    data = read_data()
+
+    for p in data:
+        p["selling_price"] = p["price"] * 0.90
+
+    return data
+
+@app.get("/products/category/{category}")
+def get_category(category: str):
+    data = read_data()
+    result = [p for p in data if p["category"].lower() == category.lower()]
+
+    if not result:
+        raise HTTPException(404, "Category not found")
+
+    return result
+
+
+≈===≈===============≈====≈===≈===============≈====
+
+Que 4
+
+library_books.json
+
+[
+    {"id": 1, "title": "Python", "available_copies": 5}
+]
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("library_books.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("library_books.json", "w") as f:
+        json.dump(data, f)
+
+class Book(BaseModel):
+    title: str
+    available_copies: int = Field(ge=0)
+
+@app.post("/books")
+def add_book(b: Book):
+    data = read_data()
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **b.dict()})
+
+    write_data(data)
+    return {"message": "Book added"}
+
+@app.get("/books")
+def get_books():
+    data = read_data()
+    return [b for b in data if b["available_copies"] > 0]
+
+@app.patch("/books/{id}/{copies}")
+def update_book(id: int, copies: int):
+    data = read_data()
+
+    if copies < 0:
+        raise HTTPException(422, "Copies cannot be negative")
+
+    for b in data:
+        if b["id"] == id:
+            if b["available_copies"] == 0 and copies > 0:
+                b["available_copies"] = copies
+            else:
+                b["available_copies"] = copies
+
+            write_data(data)
+            return {"message": "Book updated"}
+
+    raise HTTPException(404, "Book not found")
+
+
+≈===≈===============≈====≈===≈=============
+
+
+Que 5
+
+
+movie_ratings.json
+[
+    {"id": 1, "movie_name": "KGF", "genre": "Action", "rating": 9},
+    {"id": 2, "movie_name": "3 Idiots", "genre": "Comedy", "rating": 8.5}
+]
+
+main.py
+
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("movie_ratings.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("movie_ratings.json", "w") as f:
+        json.dump(data, f)
+
+class Movie(BaseModel):
+    movie_name: str
+    genre: str
+    rating: float = Field(ge=0, le=10)
+
+@app.post("/movies")
+def add_movie(m: Movie):
+    data = read_data()
+
+    if not m.genre.strip():
+        raise HTTPException(400, "Genre required")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **m.dict()})
+
+    write_data(data)
+    return {"message": "Movie added"}
+
+@app.get("/movies/high-rating")
+def high_rating():
+    data = read_data()
+    result = [m for m in data if m["rating"] > 8]
+
+    if not result:
+        raise HTTPException(404, "No movies found")
+
+    return result
+
+@app.get("/movies/sorted")
+def sorted_movies():
+    data = read_data()
+    return sorted(data, key=lambda m: m["rating"], reverse=True)
+
+=========================≡====//===============
+=========================≡====//===============
+
+que 6
+
+customer_purxhases.json
+
+[
+    {"id": 1, "customer_name": "Amit", "product": "Book", "quantity": 3}
+]
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("customer_purchases.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("customer_purchases.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Purchase(BaseModel):
+    customer_name: str
+    product: str
+    quantity: int = Field(gt=0)
+
+@app.post("/purchase")
+def add_purchase(p: Purchase):
+    data = read_data()
+
+    if not p.customer_name.strip() or p.customer_name.isdigit():
+        raise HTTPException(400, "Invalid customer name")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **p.dict()})
+    write_data(data)
+
+    return {"message": "Purchase added"}
+
+@app.get("/purchase/{name}")
+def total_quantity(name: str):
+    data = read_data()
+    result = [p for p in data if p["customer_name"].lower() == name.lower()]
+
+    if not result:
+        raise HTTPException(404, "Customer not found")
+
+    total = sum(p["quantity"] for p in result)
+    return {"customer": name, "total_quantity": total}
+
+@app.delete("/purchase/{id}")
+def delete_purchase(id: int):
+    data = read_data()
+    new_data = [p for p in data if p["id"] != id]
+
+    if len(data) == len(new_data):
+        raise HTTPException(404, "Purchase not found")
+
+    write_data(new_data)
+    return {"message": "Purchase deleted"}
+
+
+========================================================================
+
+Que 7
+
+bank_account.json
+
+[
+    {"id": 1, "name": "Amit", "balance": 5000}
+]
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("bank_accounts.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("bank_accounts.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Account(BaseModel):
+    name: str
+    balance: float = Field(ge=0)
+
+@app.post("/accounts")
+def add_account(a: Account):
+    data = read_data()
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **a.dict()})
+    write_data(data)
+
+    return {"message": "Account added", "id": new_id}
+
+@app.patch("/accounts/{id}/deposit")
+def deposit(id: int, amount: float):
+    data = read_data()
+
+    if amount <= 0:
+        raise HTTPException(422, "Deposit must be positive")
+
+    for a in data:
+        if a["id"] == id:
+            a["balance"] += amount
+            write_data(data)
+            return {"message": "Deposit successful",
+                    "balance": a["balance"]}
+
+    raise HTTPException(404, "Account not found")
+
+@app.get("/accounts/{id}")
+def get_account(id: int):
+    data = read_data()
+
+    for a in data:
+        if a["id"] == id:
+            return a
+
+    raise HTTPException(404, "Account not found")
+
+
+======================================================================
+
+Que 8
+
+student_attendance.json
+
+[
+    {"id": 1, "name": "Amit", "present": 80, "total": 100}
+]
+
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("student_attendance.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("student_attendance.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Attendance(BaseModel):
+    name: str
+    present: int = Field(ge=0)
+    total: int = Field(gt=0)
+
+@app.post("/attendance")
+def add_attendance(a: Attendance):
+    data = read_data()
+
+    if a.present > a.total:
+        raise HTTPException(422, "Present cannot exceed total")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **a.dict()})
+    write_data(data)
+
+    return {"message": "Attendance added"}
+
+@app.get("/attendance/percentage")
+def get_percentage():
+    data = read_data()
+    result = []
+
+    for a in data:
+        percentage = (a["present"] / a["total"]) * 100
+        result.append({
+            "name": a["name"],
+            "percentage": percentage
+        })
+
+    return result
+
+@app.get("/attendance/low")
+def low_attendance():
+    data = read_data()
+    result = []
+
+    for a in data:
+        percentage = (a["present"] / a["total"]) * 100
+
+        if percentage < 75:
+            result.append(a["name"])
+
+    if not result:
+        raise HTTPException(404, "No students below 75%")
+
+    return result
+
+
+==================================================================
+
+Que 9 
+
+
+restaurant_orders.json
+
+[
+    {"id": 1, "item": "Pizza", "quantity": 2, "price": 200}
+]
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("restaurant_orders.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("restaurant_orders.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Order(BaseModel):
+    item: str
+    quantity: int = Field(gt=0)
+    price: float = Field(gt=0)
+
+@app.post("/orders")
+def add_order(o: Order):
+    data = read_data()
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **o.dict()})
+    write_data(data)
+
+    return {"message": "Order added"}
+
+@app.get("/orders/bill")
+def total_bill():
+    data = read_data()
+    result = []
+
+    for o in data:
+        bill = o["quantity"] * o["price"]
+        result.append({"item": o["item"], "total_bill": bill})
+
+    return result
+
+@app.patch("/orders/{id}")
+def update_quantity(id: int, quantity: int):
+    data = read_data()
+
+    if quantity <= 0 or quantity > 50:
+        raise HTTPException(422, "Quantity must be between 1 and 50")
+
+    for o in data:
+        if o["id"] == id:
+            o["quantity"] = quantity
+            write_data(data)
+            return {"message": "Quantity updated"}
+
+    raise HTTPException(404, "Order not found")
+
+
+====================================================================
+
+Que 10
+
+
+vehicle_management.json
+
+[
+    {"id": 1, "name": "Honda", "type": "Car", "price": 800000}
+]
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("vehicle_management.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("vehicle_management.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Vehicle(BaseModel):
+    name: str
+    type: str
+    price: float = Field(ge=0)
+
+@app.post("/vehicles")
+def add_vehicle(v: Vehicle):
+    data = read_data()
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **v.dict()})
+    write_data(data)
+
+    return {"message": "Vehicle added"}
+
+@app.get("/vehicles/range")
+def vehicle_range(min_price: float, max_price: float):
+    data = read_data()
+
+    if min_price > max_price:
+        raise HTTPException(400, "Invalid price range")
+
+    result = [
+        v for v in data
+        if min_price <= v["price"] <= max_price
+    ]
+
+    if not result:
+        raise HTTPException(404, "No vehicles found")
+
+    return result
+
+@app.put("/vehicles/{id}")
+def update_vehicle(id: int, v: Vehicle):
+    data = read_data()
+
+    for i in range(len(data)):
+        if data[i]["id"] == id:
+            data[i] = {"id": id, **v.dict()}
+            write_data(data)
+            return {"message": "Vehicle updated"}
+
+    raise HTTPException(404, "Vehicle not found")
+
+===============================================
+
+Que 11
+
+inventory_stock.json
+
+[
+    {"id": 1, "name": "Pen", "stock": 20, "minimum": 10}
+]
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("inventory_stock.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("inventory_stock.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Inventory(BaseModel):
+    name: str
+    stock: int = Field(ge=0, le=10000)
+    minimum: int = Field(ge=0, le=10000)
+
+@app.post("/inventory")
+def add_item(i: Inventory):
+    data = read_data()
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **i.dict()})
+    write_data(data)
+
+    return {"message": "Item added"}
+
+@app.get("/inventory/low-stock")
+def low_stock():
+    data = read_data()
+    result = [i for i in data if i["stock"] < i["minimum"]]
+    return result
+
+@app.patch("/inventory/{id}")
+def update_stock(id: int, stock: int):
+    data = read_data()
+
+    if stock < 0 or stock > 10000:
+        raise HTTPException(422, "Invalid stock")
+
+    for i in data:
+        if i["id"] == id:
+            i["stock"] = stock
+            write_data(data)
+            return {"message": "Stock updated"}
+
+    raise HTTPException(404, "Item not found")
+
+=======================================================
+
+Que 12
+
+course_registrations.json
+
+[
+    {"id": 1, "course_id": 101, "student_name": "Amit", "credits": 4}
+]
+
+
+main.py
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("course_registrations.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("course_registrations.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Registration(BaseModel):
+    course_id: int
+    student_name: str
+    credits: int = Field(ge=1, le=6)
+
+@app.post("/register")
+def register(r: Registration):
+    data = read_data()
+
+    for x in data:
+        if x["course_id"] == r.course_id and x["student_name"].lower() == r.student_name.lower():
+            raise HTTPException(409, "Already registered")
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **r.dict()})
+    write_data(data)
+
+    return {"message": "Registration successful"}
+
+@app.get("/course/{course_id}")
+def get_students(course_id: int):
+    data = read_data()
+    result = [r for r in data if r["course_id"] == course_id]
+
+    if not result:
+        raise HTTPException(404, "Course not found")
+
+    return result
+
+@app.delete("/course/{course_id}/{student_name}")
+def delete_registration(course_id: int, student_name: str):
+    data = read_data()
+
+    new_data = [
+        r for r in data
+        if not (r["course_id"] == course_id and
+                r["student_name"].lower() == student_name.lower())
+    ]
+
+    if len(data) == len(new_data):
+        raise HTTPException(404, "Registration not found")
+
+    write_data(new_data)
+    return {"message": "Registration deleted"}
+
+
+==============================================================================
+
+Que 13
+
+expense_tracker.json
+
+[
+    {"id": 1, "category": "Food", "amount": 500},
+    {"id": 2, "category": "Travel", "amount": 300}
+]
+
+
+main.py
+
+
+
+import json
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
+
+app = FastAPI()
+
+def read_data():
+    with open("expense_tracker.json", "r") as f:
+        return json.load(f)
+
+def write_data(data):
+    with open("expense_tracker.json", "w") as f:
+        json.dump(data, f, indent=4)
+
+class Expense(BaseModel):
+    category: str
+    amount: float = Field(gt=0)
+
+@app.post("/expenses")
+def add_expense(e: Expense):
+    data = read_data()
+
+    new_id = max([x["id"] for x in data], default=0) + 1
+    data.append({"id": new_id, **e.dict()})
+    write_data(data)
+
+    return {"message": "Expense added"}
+
+@app.get("/expenses/total")
+def total_expense():
+    data = read_data()
+    result = {}
+
+    for e in data:
+        category = e["category"]
+        result[category] = result.get(category, 0) + e["amount"]
+
+    return result
+
+@app.get("/expenses/filter")
+def filter_expense(amount: float):
+    data = read_data()
+
+    if amount < 0:
+        raise HTTPException(400, "Invalid amount")
+
+    result = [e for e in data if e["amount"] > amount]
+
+    if not result:
+        raise HTTPException(404, "No expenses found")
+
+    return result
+
+==================================================================================
+
+
+Que14 
+
+iris prediction 
+
+
+main.py 
+
+import pickle
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+with open("iris_model.pkl", "rb") as f:
+    model = pickle.load(f)
+
+class Iris(BaseModel):
+    sepal_length: float
+    sepal_width: float
+    petal_length: float
+    petal_width: float
+
+@app.post("/predict")
+def predict(i: Iris):
+    data = [[
+        i.sepal_length,
+        i.sepal_width,
+        i.petal_length,
+        i.petal_width
+    ]]
+
+    result = model.predict(data)
+
+    return {"prediction": str(result[0])}
+
+
+pacakge prediction 
+
+
+main.py
+
+
+
+import pickle
+from fastapi import FastAPI
+from pydantic import BaseModel
+
+app = FastAPI()
+
+with open("package_model.pkl", "rb") as f:
+    model = pickle.load(f)
+
+class Package(BaseModel):
+    feature1: float
+    feature2: float
+    feature3: float
+
+@app.post("/predict")
+def predict(p: Package):
+    data = [[
+        p.feature1,
+        p.feature2,
+        p.feature3
+    ]]
+
+    result = model.predict(data)
+
+    return {"prediction": str(result[0])}
+
+
+
+6- 13 
+python -m uvicorn main:app --reload
+
+14
+pip install fastapi uvicorn scikit-learn
+
+python -m uvicorn main:app --reload
+
+
+
+==========================================================================
+
 
 
 
@@ -204,10 +1198,9 @@ def hello():
 docker build -t hello-api .
 
 
-docker run -it -p 8080:8000 --name hello-container hello-api
+docker run -it -p 8080:8000 --name hello-container 
 
 
-==================================================================================
 ==================================================================================
 
 
