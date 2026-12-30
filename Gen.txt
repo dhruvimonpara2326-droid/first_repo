@@ -1,0 +1,3209 @@
+1. Build a Sentiment Analysis model using a Simple
+Recurrent Neural Network (RNN) on the provided text
+dataset.
+
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Embedding, SimpleRNN, Dense
+
+1. Dataset
+sentences = [
+"I love this movie",
+"This movie is absolutely amazing",
+"The film was excellent",
+"I really enjoyed this experience",
+"What a wonderful day",
+"The acting was fantastic",
+"This is a brilliant movie",
+"I am very happy today",
+"The food was delicious",
+"I had a great time",
+"This product is wonderful",
+"The service was excellent",
+"I really like this place",
+"The story was interesting",
+"This movie made me smile",
+"I am extremely satisfied",
+"The experience was unforgettable",
+"Everything was perfect",
+"I would definitely recommend it",
+"The performance was outstanding",
+"I had an amazing experience",
+"This is the best movie ever",
+"The staff was very friendly",
+"I enjoyed every moment",
+"The quality is excellent",
+"This restaurant is fantastic",
+"I am feeling great today",
+"The music was beautiful",
+"The movie was entertaining",
+"I absolutely loved the ending",
+"This is a fantastic opportunity",
+"The delivery was very fast",
+"I am pleased with the results",
+"The atmosphere was wonderful",
+"This book is very inspiring",
+"The team did an excellent job",
+"I am proud of this achievement",
+"The presentation was impressive",
+"This is really worth the money",
+"I had a pleasant experience",
+"The customer support was helpful",
+"Everything went smoothly",
+"I am excited about the future",
+"This application is very useful",
+"The design looks beautiful",
+"I strongly recommend this product",
+"Today was a wonderful day",
+"The movie exceeded my expectations",
+"I am completely satisfied",
+"This was an incredible experience",
+"I hate this movie",
+"This movie is absolutely terrible",
+"The film was extremely boring",
+"I really disliked this experience",
+"What a horrible day",
+"The acting was terrible",
+"This is a disappointing movie",
+"I am very unhappy today",
+"The food was disgusting",
+"I had a terrible time",
+"This product is useless",
+"The service was very poor",
+"I really hate this place",
+"The story was boring",
+"This movie made me angry",
+"I am extremely disappointed",
+"The experience was awful",
+"Everything was a complete mess",
+"I would never recommend it",
+"The performance was disappointing",
+"I had a horrible experience",
+"This is the worst movie ever",
+"The staff was very rude",
+"I regretted every moment",
+"The quality is very poor",
+"This restaurant is terrible",
+"I am feeling terrible today",
+"The music was annoying",
+"The movie was not entertaining",
+"I absolutely hated the ending",
+"This is a terrible opportunity",
+"The delivery was very slow",
+"I am unhappy with the results",
+"The atmosphere was uncomfortable",
+"This book is extremely boring",
+"The team did a terrible job",
+"I am disappointed with this achievement",
+"The presentation was confusing",
+"This is a waste of money",
+"I had an unpleasant experience",
+"The customer support was unhelpful",
+"Everything went wrong",
+"I am worried about the future",
+"This application is very useless",
+"The design looks horrible",
+"I strongly dislike this product",
+"Today was a terrible day",
+"The movie failed my expectations",
+"I am completely dissatisfied",
+"This was an awful experience"
+]
+
+1 = Positive, 0 = Negative
+labels = np.array([1] * 50 + [0] * 50)
+
+print("Number of training examples:", len(sentences))
+
+2. Tokenization
+tokenizer = Tokenizer(oov_token="<OOV>")
+tokenizer.fit_on_texts(sentences)
+
+sequences = tokenizer.texts_to_sequences(sentences)
+
+max_length = 6
+
+X = pad_sequences(
+sequences,
+maxlen=max_length,
+padding="post",
+truncating="post"
+)
+
+y = labels
+
+print("Vocabulary size:", len(tokenizer.word_index))
+print("Padded training data shape:", X.shape)
+print("Example sentence:", sentences[0])
+print("Token IDs:", sequences[0])
+print("Padded sequence:", X[0])
+
+3. Build RNN Model
+model = Sequential([
+Embedding(
+input_dim=len(tokenizer.word_index) + 1,
+output_dim=8
+),
+SimpleRNN(16, activation="tanh"),
+Dense(1, activation="sigmoid")
+])
+
+4. Compile Model
+model.compile(
+optimizer="adam",
+loss="binary_crossentropy",
+metrics=["accuracy"]
+)
+
+model.summary()
+
+5. Train Model
+history = model.fit(
+X,
+y,
+epochs=100,
+verbose=1
+)
+
+6. Prediction Function
+def predict_sentiment(sentence):
+
+sequence = tokenizer.texts_to_sequences([sentence])
+
+padded = pad_sequences(
+sequence,
+maxlen=max_length,
+padding="post",
+truncating="post"
+)
+
+score = float(model.predict(padded, verbose=0)[0][0])
+
+label = (
+"Positive Sentiment"
+if score >= 0.5
+else "Negative Sentiment"
+)
+
+print("Sentence:", sentence)
+print("Prediction:", label)
+print("Score:", round(score, 4))
+
+return label
+
+7. Test Prediction
+predict_sentiment("I love this movie")
+
+8. User Input
+user_sentence = input("Enter a sentence: ")
+predict_sentiment(user_sentence)
+
+───
+
+2.Implement a time-series forecasting model using Long
+Short-Term Memory (LSTM) networks to predict future
+stock prices.
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import tensorflow as tf
+import joblib
+
+from sklearn.preprocessing import MinMaxScaler
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Input, LSTM, Dropout, Dense
+
+1. Load Dataset
+data = pd.read_csv("AAPL_data.csv", index_col="Date", parse_dates=True)
+
+data = data.sort_index()
+
+print("Total records:", len(data))
+print(data.head())
+
+2. Visualize Stock Closing Prices
+plt.plot(data["Close"])
+
+plt.title("Apple Stock Closing Prices")
+plt.xlabel("Date")
+plt.ylabel("Closing Price")
+
+plt.show()
+
+3. Prepare Data
+prices = data[["Close"]].values
+
+split = int(len(prices) * 0.8)
+
+train = prices[:split]
+test = prices[split:]
+
+scaler = MinMaxScaler()
+
+train_scaled = scaler.fit_transform(train)
+
+test_scaled = scaler.transform(
+np.vstack([train[-60:], test])
+)
+
+print("Training records:", len(train))
+print("Testing records:", len(test))
+
+4. Create Training Sequences
+X_train = []
+y_train = []
+
+for i in range(60, len(train_scaled)):
+X_train.append(train_scaled[i-60:i])
+y_train.append(train_scaled[i])
+
+X_train = np.array(X_train)
+y_train = np.array(y_train)
+
+5. Create Testing Sequences
+X_test = []
+y_test = []
+
+for i in range(60, len(test_scaled)):
+X_test.append(test_scaled[i-60:i])
+y_test.append(test_scaled[i])
+
+X_test = np.array(X_test)
+y_test = np.array(y_test)
+
+print("X_train:", X_train.shape)
+print("y_train:", y_train.shape)
+print("X_test:", X_test.shape)
+print("y_test:", y_test.shape)
+
+6. Build LSTM Model
+model = Sequential([
+Input(shape=(60, 1)),
+LSTM(50),
+Dropout(0.2),
+Dense(1)
+])
+
+model.summary()
+
+7. Compile Model
+model.compile(
+optimizer="adam",
+loss="mean_squared_error"
+)
+
+8. Train Model
+history = model.fit(
+X_train,
+y_train,
+epochs=30,
+batch_size=32,
+validation_split=0.1,
+shuffle=False
+)
+
+9. Plot Training Performance
+plt.plot(history.history["loss"], label="Training Loss")
+plt.plot(history.history["val_loss"], label="Validation Loss")
+
+plt.title("LSTM Training Performance")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+
+plt.legend()
+plt.show()
+
+10. Predict Stock Prices
+predictions = model.predict(X_test)
+
+predicted_prices = scaler.inverse_transform(predictions)
+actual_prices = scaler.inverse_transform(y_test.reshape(-1, 1))
+
+11. Evaluate Model
+mae = mean_absolute_error(actual_prices, predicted_prices)
+rmse = np.sqrt(mean_squared_error(actual_prices, predicted_prices))
+
+print("MAE:", round(mae, 4))
+print("RMSE:", round(rmse, 4))
+
+12. Plot Actual vs Predicted Prices
+plt.plot(actual_prices, label="Actual Price")
+plt.plot(predicted_prices, label="Predicted Price")
+
+plt.title("Actual vs Predicted Stock Prices")
+plt.xlabel("Days")
+plt.ylabel("Stock Price")
+
+plt.legend()
+plt.show()
+
+13. Predict Next Closing Price
+last_60_days = scaler.transform(prices[-60:])
+
+last_60_days = last_60_days.reshape(1, 60, 1)
+
+next_price = model.predict(last_60_days)
+
+next_price = scaler.inverse_transform(next_price)
+
+print("Last Closing Price:", prices[-1][0])
+print("Predicted Next Closing Price:", round(float(next_price[0][0]), 2))
+
+14. Save Model and Scaler
+model.save("stock_lstm.keras")
+
+joblib.dump(scaler, "stock_scaler.pkl")
+
+print("Model and scaler saved successfully!")
+
+───
+
+3. Next Word Prediction using LSTM
+Develop a language modeling program that predicts the next word given an input
+phrase using an LSTM network.
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from tensorflow.keras.preprocessing.text import Tokenizer
+from tensorflow.keras.preprocessing.sequence import pad_sequences
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Embedding, LSTM, Dense
+
+1. Create Dataset
+corpus = [
+"I wake up early every morning",
+"I brush my teeth before breakfast",
+"My mother prepares delicious food",
+"My father reads the newspaper daily",
+"I go to school every day",
+"Students study hard for their exams",
+"My friends play cricket in the evening",
+"We watch television after dinner",
+"I enjoy listening to music",
+"The weather is beautiful today",
+"I drink water after exercising",
+"My brother likes playing football",
+"We visit our grandparents every weekend",
+"I usually sleep early at night",
+"People should exercise to stay healthy",
+"Children enjoy playing in the park",
+"My family lives in a small house",
+"I clean my room every Sunday",
+"The sun rises in the east",
+"Birds sing beautiful songs in the morning",
+
+"Students attend classes at the university",
+"Teachers explain difficult concepts with examples",
+"Learning new skills takes time and practice",
+"Education plays an important role in society",
+"Students complete their assignments before deadlines",
+"Books provide knowledge and useful information",
+"The teacher writes important notes on the board",
+"I enjoy learning new programming languages",
+"Mathematics helps students develop logical thinking",
+"Science explains how the world works",
+"Students prepare for their final examinations",
+"Libraries provide a quiet place for studying",
+"Practice helps students improve their performance",
+"Online courses make education more accessible",
+"A good teacher inspires students to learn",
+"Students ask questions to understand difficult topics",
+"Knowledge becomes stronger through regular revision",
+"Every student has a different learning style",
+"Education helps people build better careers",
+"Hard work leads to better academic results",
+
+"Computers process information very quickly",
+"Python is a popular programming language",
+"Artificial intelligence is changing the world",
+"Machine learning helps computers learn from data",
+"Deep learning uses artificial neural networks",
+"The internet connects people around the world",
+"Smartphones make communication easier and faster",
+"Software developers write code to solve problems",
+"A computer consists of hardware and software",
+"Data is stored in computer memory",
+"Websites provide information to internet users",
+"Cloud computing provides services over the internet",
+"Cybersecurity protects computers from digital threats",
+"Programming requires logical thinking and problem solving",
+"Databases store and organize large amounts of information",
+"Robots can perform repetitive tasks automatically",
+"Technology improves communication between people",
+"Mobile applications help users complete daily tasks",
+"Artificial intelligence can analyze large datasets",
+"Computers are used in education and business",
+
+"Machine learning models learn patterns from data",
+"Data scientists analyze information to find useful insights",
+"A dataset contains multiple rows and columns",
+"Data preprocessing improves the quality of data",
+"Training data helps a model learn patterns",
+"Testing data evaluates the model performance",
+"Classification predicts categories from input data",
+"Regression predicts continuous numerical values",
+"Clustering groups similar data points together",
+"Decision trees make predictions using simple rules",
+"Neural networks contain interconnected processing units",
+"An optimizer updates the weights during training",
+"The loss function measures prediction errors",
+"Accuracy measures the number of correct predictions",
+"Overfitting occurs when a model memorizes training data",
+"Regularization helps reduce model overfitting",
+"Feature selection identifies important input variables",
+"Data visualization helps understand complex information",
+"A machine learning model makes predictions on new data",
+"Deep learning models require sufficient training data",
+
+"Trees provide oxygen and improve air quality",
+"Plants need sunlight water and nutrients to grow",
+"Rivers provide fresh water to many communities",
+"Mountains are beautiful natural landscapes",
+"The ocean contains many different marine animals",
+"Rain helps farmers grow crops",
+"Climate change affects the entire planet",
+"People should protect forests and wildlife",
+"Plastic pollution harms marine ecosystems",
+"Renewable energy reduces environmental pollution",
+"The earth revolves around the sun",
+"Flowers bloom during the spring season",
+"Birds build nests in trees",
+"Animals need food water and shelter",
+"Clean air is important for human health",
+"Solar energy comes from sunlight",
+"Strong winds can generate electricity",
+"Forests provide shelter to many animals",
+"Recycling helps reduce waste",
+"Everyone should protect the natural environment",
+
+"I like eating fresh fruits every morning",
+"Vegetables provide essential vitamins and minerals",
+"My mother cooks delicious meals at home",
+"Rice is a common food in many countries",
+"We should drink enough water every day",
+"Fresh vegetables are good for our health",
+"The restaurant serves delicious Indian food",
+"Cooking at home can be enjoyable",
+"Breakfast is an important meal of the day",
+"I enjoy drinking tea in the evening",
+"My favorite food is vegetable biryani",
+"Healthy eating improves physical fitness",
+"People use different spices in Indian cooking",
+"A balanced diet provides energy to the body",
+"Fruits contain natural vitamins and minerals",
+"The chef prepares food in the kitchen",
+"We bought fresh vegetables from the market",
+"Milk contains calcium for strong bones",
+"Eating too much sugar is unhealthy",
+"Good nutrition supports a healthy lifestyle",
+
+"We planned a trip to the mountains",
+"Many people travel by train every day",
+"Airplanes connect different countries",
+"The train arrived at the station on time",
+"Tourists enjoy visiting historical places",
+"I want to explore different cities",
+"Road trips are fun with friends",
+"The bus stops near the university",
+"Traveling helps people learn about new cultures",
+"We booked our hotel before the journey",
+"The airport was crowded in the morning",
+"People use maps to find directions",
+"The journey was long but enjoyable",
+"Tourists take photographs of beautiful places",
+"Public transportation reduces traffic congestion",
+"We visited a beautiful beach last summer",
+"The mountain road was narrow and dangerous",
+"Travel planning makes journeys more comfortable",
+"Many families enjoy traveling during holidays",
+"Exploring new places creates wonderful memories",
+
+"Employees attend meetings in the office",
+"Good communication improves teamwork",
+"Managers assign tasks to their team members",
+"Working together helps solve difficult problems",
+"Time management improves daily productivity",
+"A professional should continue learning new skills",
+"Companies use technology to improve their services",
+"Every project requires proper planning",
+"Team members share ideas during meetings",
+"Experience helps people become better professionals",
+"A good leader supports the entire team",
+"Employees should maintain a healthy work life balance",
+"Problem solving is an important professional skill",
+"Successful projects require teamwork and dedication",
+"People should communicate clearly at work",
+"Developers test their software before releasing it",
+"A good presentation explains ideas clearly",
+"Planning helps complete tasks on time",
+"Learning from mistakes improves professional growth",
+"Hard work and consistency lead to success",
+
+"Water boils at one hundred degrees Celsius",
+"The human body contains many different organs",
+"Gravity pulls objects toward the earth",
+"The moon revolves around the earth",
+"Plants produce food through photosynthesis",
+"Light travels faster than sound",
+"The human brain controls the nervous system",
+"Electricity powers many modern devices",
+"Scientists conduct experiments to test their ideas",
+"The solar system contains eight planets",
+"Atoms are the basic units of matter",
+"Oxygen is necessary for human survival",
+"The heart pumps blood throughout the body",
+"Scientific research helps discover new knowledge",
+"Energy cannot be created or destroyed",
+"The earth has different climate zones",
+"Sound travels through different materials",
+"Space exploration helps us understand the universe",
+"Vaccines help protect people from diseases",
+"my name is red john",
+
+"I feel happy when I meet my friends",
+"Kindness makes the world a better place",
+"Family members support each other during difficult times",
+"Helping others gives me great satisfaction",
+"Everyone deserves respect and kindness",
+"I feel excited about learning something new",
+"Good friendships make life more enjoyable",
+"People should listen to each other carefully",
+"A positive attitude helps overcome challenges",
+"I feel proud of my achievements",
+"Honesty is important in every relationship",
+"Spending time with family makes me happy",
+"Everyone makes mistakes while learning",
+"Patience helps people handle difficult situations",
+"Small acts of kindness can make a difference",
+"I enjoy spending time with my loved ones",
+"Respecting others creates strong relationships",
+"Life becomes easier when people help each other",
+"A smile can make someone feel better",
+"Confidence helps people achieve their goals"
+]
+
+print("Total sentences:", len(corpus))
+
+2. Tokenization
+tokenizer = Tokenizer()
+tokenizer.fit_on_texts(corpus)
+
+vocab_size = len(tokenizer.word_index) + 1
+
+print("Vocabulary size:", vocab_size)
+
+3. Create Sequences
+sequences = []
+
+for sentence in corpus:
+words = tokenizer.texts_to_sequences([sentence])[0]
+
+for i in range(1, len(words)):
+sequences.append(words[:i+1])
+
+print("Total sequences:", len(sequences))
+
+for seq in sequences[:5]:
+print(tokenizer.sequences_to_texts([seq])[0])
+
+4. Padding
+max_length = max(len(seq) for seq in sequences)
+
+sequences = pad_sequences(
+sequences,
+maxlen=max_length,
+padding="pre"
+)
+
+X = sequences[:, :-1]
+y = sequences[:, -1]
+
+print("X shape:", X.shape)
+print("y shape:", y.shape)
+
+5. Build LSTM Model
+model = Sequential([
+Embedding(vocab_size, 32),
+LSTM(96),
+Dense(vocab_size, activation="softmax")
+])
+
+model.summary()
+
+6. Compile Model
+model.compile(
+optimizer="adam",
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+7. Train Model
+history = model.fit(
+X,
+y,
+epochs=150,
+batch_size=16
+)
+
+print("Training completed!")
+
+8. Plot Training Performance
+plt.plot(history.history["loss"], label="Loss")
+plt.plot(history.history["accuracy"], label="Accuracy")
+
+plt.xlabel("Epochs")
+plt.ylabel("Value")
+plt.title("LSTM Training Performance")
+plt.legend()
+plt.show()
+
+9. Predict Next Word
+def predict_next_word(text):
+
+seq = tokenizer.texts_to_sequences([text])
+
+seq = pad_sequences(
+seq,
+maxlen=X.shape[1],
+padding="pre"
+)
+
+prediction = model.predict(seq, verbose=0)
+
+word_id = np.argmax(prediction)
+
+word = tokenizer.index_word.get(word_id, "<unknown>")
+
+print("Input:", text)
+print("Next word:", word)
+
+10. Test Prediction
+predict_next_word("my name")
+
+───
+
+4. Text Summarization using GRU
+Implement an abstractive sequence-to-sequence text summarization model using
+Gated Recurrent Units (GRU).
+
+1. Import libraries
+import re
+import random
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
+
+2. Training data: (input sentence, summary)
+data = [
+("heavy rain caused flooding in several streets", "rain caused flooding streets"),
+("the city opened a new public library downtown", "city opened new library"),
+("doctors advised people to drink clean water", "doctors advised clean water"),
+("the school team won the football tournament", "school team won tournament"),
+("the company launched a new mobile application", "company launched mobile application"),
+("strong winds damaged trees near the highway", "strong winds damaged trees"),
+("students planted trees around the college campus", "students planted trees campus"),
+("the train arrived twenty minutes behind schedule", "train arrived behind schedule"),
+("farmers reported better crop production this season", "farmers reported better production"),
+("the hospital introduced free health checkups", "hospital introduced free checkups"),
+("the government announced a new education policy", "government announced education policy"),
+("the local market remained closed on sunday", "market closed sunday"),
+("scientists discovered a new species of frog", "scientists discovered new frog"),
+("the restaurant added healthy meals to its menu", "restaurant added healthy meals"),
+("a power outage affected homes across the district", "power outage affected homes"),
+("the museum displayed paintings by local artists", "museum displayed local paintings"),
+("the startup hired ten software engineers this month", "startup hired software engineers"),
+("heavy traffic delayed buses during the morning commute", "traffic delayed morning buses"),
+("the farmer used solar panels to power irrigation", "farmer used solar panels"),
+("the team completed the project before the deadline", "team completed project"),
+("the river level increased after overnight rainfall", "river level increased"),
+("the library extended its opening hours for students", "library extended opening hours"),
+("the coach praised players for their teamwork", "coach praised players teamwork"),
+("the council approved repairs for damaged roads", "council approved road repairs"),
+("researchers tested a low cost water filter", "researchers tested water filter"),
+("the airline cancelled flights because of thick fog", "airline cancelled flights fog"),
+("volunteers distributed food to families after the storm", "volunteers distributed food families"),
+("the shop offered discounts on school supplies", "shop offered school discounts"),
+("the doctor explained ways to prevent seasonal illness", "doctor explained illness prevention"),
+("the university organized a workshop on robotics", "university organized robotics workshop"),
+("the police rescued hikers trapped by rising water", "police rescued trapped hikers"),
+("the new bridge reduced travel time for commuters", "bridge reduced travel time"),
+("the company reduced plastic packaging for its products", "company reduced plastic packaging"),
+("the athlete broke the national running record", "athlete broke running record"),
+("the village received a clean drinking water facility", "village received water facility"),
+("the weather department predicted cooler temperatures tomorrow", "department predicted cooler temperatures"),
+("the bank introduced digital services for customers", "bank introduced digital services"),
+("the children read books during the summer camp", "children read books"),
+("the rescue team searched the forest throughout the night", "rescue team searched forest"),
+("heavy rain caused flooding so student not come", "rain flooding student absent"),
+]
+
+print("Number of examples:", len(data))
+
+3. Feature extraction
+STOPWORDS = set("""a an the is are was were be been am i you he she it we they them his her its their our my your
+this that these those of in on at to for from by with about into over after before during around near across
+and or but so because as if then than very too also just will would can could should may might has have had
+do does did there here some any several throughout behind""".split())
+
+MAX_LEN = 12
+N_FEATURES = 7
+
+def tokenize(text):
+return re.findall(r"[a-z0-9]+", text.lower())[:MAX_LEN]
+
+def features(words):
+x = np.zeros((MAX_LEN, N_FEATURES), dtype=np.float32)
+
+for i, w in enumerate(words):
+x[i] = [
+1.0,
+float(w in STOPWORDS),
+i / max(len(words) - 1, 1),
+min(len(w), 12) / 12,
+float(w.endswith("ed")),
+float(w.endswith("ing")),
+float(w.endswith("s")),
+ ]
+
+return x
+
+4. Label each input word
+X = np.zeros((len(data), MAX_LEN, N_FEATURES), dtype=np.float32)
+y = np.zeros((len(data), MAX_LEN, 1), dtype=np.float32)
+mask = np.zeros((len(data), MAX_LEN), dtype=np.float32)
+
+for row, (text, summary) in enumerate(data):
+words = tokenize(text)
+keep = {w[:4] for w in tokenize(summary)}
+
+X[row] = features(words)
+mask[row, :len(words)] = 1
+
+for i, w in enumerate(words):
+y[row, i, 0] = float(
+w[:4] in keep and w not in STOPWORDS
+)
+
+5. Build and train Bidirectional GRU
+model = tf.keras.Sequential([
+tf.keras.Input(shape=(MAX_LEN, N_FEATURES)),
+tf.keras.layers.Bidirectional(
+tf.keras.layers.GRU(16, return_sequences=True)
+),
+tf.keras.layers.Dense(1, activation="sigmoid"),
+])
+
+model.compile(
+optimizer=tf.keras.optimizers.Adam(0.01),
+loss="binary_crossentropy"
+)
+
+history = model.fit(
+X,
+y,
+sample_weight=mask,
+batch_size=8,
+epochs=80,
+verbose=0
+)
+
+print("Final training loss:", round(history.history["loss"][-1], 4))
+
+6. Plot training loss
+plt.plot(history.history["loss"])
+plt.title("GRU keyword selector: training loss")
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+plt.show()
+
+7. Summarization function
+def summarize(text):
+words = tokenize(text)
+
+if not words:
+return ""
+
+scores = model.predict(
+features(words)[None, ...],
+verbose=0
+)[0, :len(words), 0]
+
+candidates = [
+i for i, w in enumerate(words)
+if w not in STOPWORDS
+ ]
+
+size = 3 if len(candidates) <= 5 else 4
+
+best = sorted(
+candidates,
+key=lambda i: scores[i],
+reverse=True
+)[:size]
+
+return " ".join(words[i] for i in sorted(best))
+
+8. Test on new sentences
+for s in [
+"heavy rain caused flooding so student not come",
+"my brother bought a red bicycle from the market yesterday",
+"the chef cooked delicious pasta for the guests",
+"our college will conduct final exams next monday",
+"a small dog chased the cat across the garden",
+"engineers repaired the broken water pipeline in Ahmedabad",
+]:
+print("Input: ", s)
+print("Summary:", summarize(s))
+print("-" * 60)
+
+───
+
+5. Rain Prediction using GRU
+Build a GRU-based deep learning model to predict rainfall using historical weather
+records.
+
+1. Import Libraries
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import tensorflow as tf
+
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import accuracy_score, confusion_matrix
+
+np.random.seed(42)
+tf.random.set_seed(42)
+
+2. Load Dataset
+weather = pd.read_csv("ahmedabad_weather.csv")
+
+weather["date"] = pd.to_datetime(weather["date"])
+
+print(weather.head())
+print("Total records:", len(weather))
+
+3. Select Features and Prepare Data
+features = ["temp_max", "temp_min", "precipitation", "wind_speed_max"]
+
+weather = weather.dropna().copy()
+
+weather["rain_tomorrow"] = (
+weather["precipitation"].shift(-1) > 0.1
+).astype(int)
+
+weather = weather.iloc[:-1].copy()
+
+print(weather.head())
+
+print("\nRain prediction counts:")
+print(weather["rain_tomorrow"].value_counts())
+
+4. Visualize Data
+plt.figure(figsize=(10, 4))
+plt.plot(weather["date"], weather["temp_max"])
+plt.title("Daily Maximum Temperature")
+plt.xlabel("Date")
+plt.ylabel("Temperature")
+plt.xticks(rotation=45)
+plt.show()
+
+sns.countplot(data=weather, x="rain_tomorrow")
+plt.title("Rain Tomorrow (0 = No Rain, 1 = Rain)")
+plt.show()
+
+5. Prepare Input and Output
+X = weather[features].values
+y = weather["rain_tomorrow"].values
+
+print("Input shape:", X.shape)
+print("Output shape:", y.shape)
+
+6. Split Dataset
+n = len(weather)
+
+train_end = int(n * 0.70)
+val_end = int(n * 0.85)
+
+print("Training data:", train_end)
+print("Validation data:", val_end - train_end)
+print("Testing data:", n - val_end)
+
+7. Feature Scaling
+scaler = StandardScaler()
+
+scaler.fit(X[:train_end])
+X = scaler.transform(X)
+
+print(X[:5])
+
+8. Create Sequences
+LOOKBACK = 14
+
+X_seq = []
+y_seq = []
+
+for i in range(LOOKBACK, len(X)):
+X_seq.append(X[i-LOOKBACK:i])
+y_seq.append(y[i])
+
+X_seq = np.array(X_seq)
+y_seq = np.array(y_seq)
+
+print("Sequence shape:", X_seq.shape)
+print("Target shape:", y_seq.shape)
+
+train_size = int(len(X_seq) * 0.70)
+val_size = int(len(X_seq) * 0.85)
+
+X_train = X_seq[:train_size]
+y_train = y_seq[:train_size]
+
+X_val = X_seq[train_size:val_size]
+y_val = y_seq[train_size:val_size]
+
+X_test = X_seq[val_size:]
+y_test = y_seq[val_size:]
+
+print("Training:", X_train.shape)
+print("Validation:", X_val.shape)
+print("Testing:", X_test.shape)
+
+9. Build GRU Model
+model = tf.keras.Sequential([
+tf.keras.layers.Input(shape=(14, 4)),
+tf.keras.layers.GRU(64),
+tf.keras.layers.Dropout(0.2),
+tf.keras.layers.Dense(32, activation="relu"),
+tf.keras.layers.Dense(1, activation="sigmoid")
+])
+
+model.summary()
+
+10. Compile Model
+model.compile(
+optimizer="adam",
+loss="binary_crossentropy",
+metrics=["accuracy"]
+)
+
+11. Train Model
+history = model.fit(
+X_train,
+y_train,
+validation_data=(X_val, y_val),
+epochs=20,
+batch_size=32
+)
+
+12. Plot Accuracy
+plt.figure(figsize=(10, 4))
+
+plt.plot(history.history["accuracy"], label="Training Accuracy")
+plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+
+plt.title("Model Accuracy")
+plt.xlabel("Epochs")
+plt.ylabel("Accuracy")
+
+plt.legend()
+plt.show()
+
+13. Evaluate Model
+loss, accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", loss)
+print("Test Accuracy:", accuracy)
+
+14. Predictions
+probability = model.predict(X_test)
+
+predictions = (probability >= 0.5).astype(int)
+
+print("Actual:", y_test)
+print("Predicted:", predictions.flatten())
+
+print("Accuracy:", accuracy_score(y_test, predictions))
+
+15. Confusion Matrix
+cm = confusion_matrix(y_test, predictions)
+
+sns.heatmap(
+cm,
+annot=True,
+fmt="d",
+cmap="Blues"
+)
+
+plt.xlabel("Predicted")
+plt.ylabel("Actual")
+plt.title("Confusion Matrix")
+
+plt.show()
+
+16. Predict Tomorrow's Rain
+latest_data = X[-14:]
+
+latest_data = np.expand_dims(latest_data, axis=0)
+
+result = model.predict(latest_data)
+
+probability = result[0][0] * 100
+
+print("Tomorrow's Rain Probability:", round(probability, 2), "%")
+
+if probability >= 50:
+print("Prediction: Rain")
+else:
+print("Prediction: No Rain")
+
+17. Save Model
+model.save("weather_gru_model.keras")
+
+print("Model saved successfully!")
+
+───
+
+6. Binary Image Classification (Car vs. Motorcycle) using
+CNN
+Implement a Convolutional Neural Network (CNN) from scratch to classify images into
+two categories: Car and Motorcycle.
+
+1. Import Libraries
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+import numpy as np
+import matplotlib.pyplot as plt
+
+2. Dataset Path
+DATASET_DIR = r"D:\dataset"
+For college exam, you can use:
+DATASET_DIR = r"Z:\dataset"
+
+IMG_SIZE = (128, 128)
+BATCH_SIZE = 32
+
+3. Load Training Dataset
+train_ds = keras.utils.image_dataset_from_directory(
+DATASET_DIR,
+validation_split=0.2,
+subset="training",
+seed=123,
+image_size=IMG_SIZE,
+batch_size=BATCH_SIZE,
+label_mode="binary"
+)
+
+4. Load Testing Dataset
+test_ds = keras.utils.image_dataset_from_directory(
+DATASET_DIR,
+validation_split=0.2,
+subset="validation",
+seed=123,
+image_size=IMG_SIZE,
+batch_size=BATCH_SIZE,
+label_mode="binary"
+)
+
+class_names = train_ds.class_names
+
+print("Classes found:", class_names)
+
+5. Normalize Images
+def normalize(x, y):
+x = x / 255.0
+return x, y
+
+train_ds = train_ds.map(normalize)
+test_ds = test_ds.map(normalize)
+
+print("Pixel values normalized between 0 and 1.")
+
+6. Build CNN Model
+model = keras.Sequential([
+layers.Input(shape=(128, 128, 3)),
+
+# Convolutional Block 1
+layers.Conv2D(32, (3, 3), activation='relu'),
+layers.MaxPooling2D(pool_size=(2, 2)),
+
+# Convolutional Block 2
+layers.Conv2D(64, (3, 3), activation='relu'),
+layers.MaxPooling2D(pool_size=(2, 2)),
+
+# Convolutional Block 3
+layers.Conv2D(128, (3, 3), activation='relu'),
+layers.MaxPooling2D(pool_size=(2, 2)),
+
+# Flatten and Dense Layers
+layers.Flatten(),
+layers.Dense(128, activation='relu'),
+layers.Dense(1, activation='sigmoid')
+])
+
+model.summary()
+
+7. Compile Model
+model.compile(
+optimizer='adam',
+loss='binary_crossentropy',
+metrics=['accuracy']
+)
+
+8. Train Model
+EPOCHS = 10
+
+history = model.fit(
+train_ds,
+validation_data=test_ds,
+epochs=EPOCHS
+)
+
+9. Evaluate Model
+test_loss, test_accuracy = model.evaluate(test_ds)
+
+print(f"Test Loss: {test_loss:.4f}")
+print(f"Test Accuracy: {test_accuracy:.4f}")
+
+10. Predict One Image
+for images, labels in test_ds.take(1):
+
+predictions = model.predict(images)
+
+predicted_labels = (predictions > 0.5).astype("int32")
+
+plt.imshow(images[0].numpy())
+
+actual = class_names[int(labels[0][0])]
+predicted = class_names[int(predicted_labels[0][0])]
+
+plt.title(f"Actual: {actual}\nPredicted: {predicted}")
+
+plt.axis("off")
+plt.show()
+
+break
+
+11. Plot Accuracy and Loss
+acc = history.history['accuracy']
+val_acc = history.history['val_accuracy']
+
+loss = history.history['loss']
+val_loss = history.history['val_loss']
+
+epochs_range = range(1, len(acc) + 1)
+
+plt.figure(figsize=(14, 5))
+
+Accuracy Plot
+plt.subplot(1, 2, 1)
+
+plt.plot(epochs_range, acc, label='Training Accuracy')
+plt.plot(epochs_range, val_acc, label='Validation Accuracy')
+
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.title('Training vs Validation Accuracy')
+plt.legend()
+
+Loss Plot
+plt.subplot(1, 2, 2)
+
+plt.plot(epochs_range, loss, label='Training Loss')
+plt.plot(epochs_range, val_loss, label='Validation Loss')
+
+plt.xlabel('Epoch')
+plt.ylabel('Loss')
+plt.title('Training vs Validation Loss')
+plt.legend()
+
+plt.tight_layout()
+plt.show()
+
+───
+
+7. Handwritten Digit Classification using LeNet-5
+Implement the classic LeNet-5 CNN architecture to classify handwritten digits (0–9).
+
+import os
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+Load MNIST dataset from folders
+DATA_DIR = "D:/MNIST"
+
+X_train, y_train = [], []
+X_test, y_test = [], []
+
+for digit in range(10):
+folder = DATA_DIR + "/" + str(digit)
+images = os.listdir(folder)
+
+for i in range(100):
+image = tf.keras.utils.load_img(
+folder + "/" + images[i],
+color_mode="grayscale",
+target_size=(28, 28)
+)
+
+image = tf.keras.utils.img_to_array(image)
+
+if i < 80:
+X_train.append(image)
+y_train.append(digit)
+else:
+X_test.append(image)
+y_test.append(digit)
+
+X_train = np.array(X_train)
+y_train = np.array(y_train)
+
+X_test = np.array(X_test)
+y_test = np.array(y_test)
+
+print("Training:", X_train.shape)
+print("Testing:", X_test.shape)
+
+Shuffle training data
+indices = np.random.permutation(len(X_train))
+X_train = X_train[indices]
+y_train = y_train[indices]
+
+Display a sample
+plt.imshow(X_train[0], cmap='gray')
+plt.title("Digit: " + str(y_train[0]))
+plt.axis('off')
+plt.show()
+
+Add padding: 28x28 to 32x32
+X_train = np.pad(
+X_train, ((0,0), (2,2), (2,2), (0,0))
+)
+X_test = np.pad(
+X_test, ((0,0), (2,2), (2,2), (0,0))
+)
+
+Normalize pixel values
+X_train = X_train / 255.0
+X_test = X_test / 255.0
+
+print("Training shape:", X_train.shape)
+print("Testing shape:", X_test.shape)
+
+Display padded image
+plt.imshow(X_train[0].squeeze(), cmap='gray')
+plt.title("Digit: " + str(y_train[0]))
+plt.axis('off')
+plt.show()
+
+Build LeNet-5 model
+model = tf.keras.models.Sequential([
+
+# C1
+tf.keras.layers.Conv2D(
+6, (5,5), activation='tanh',
+input_shape=(32, 32, 1)
+),
+
+# S2
+tf.keras.layers.AveragePooling2D((2,2)),
+
+# C3
+tf.keras.layers.Conv2D(
+16, (5,5), activation='tanh'
+),
+
+# S4
+tf.keras.layers.AveragePooling2D((2,2)),
+
+tf.keras.layers.Flatten(),
+
+# Fully connected layers
+tf.keras.layers.Dense(120, activation='tanh'),
+tf.keras.layers.Dense(84, activation='tanh'),
+
+# Output layer
+tf.keras.layers.Dense(10, activation='softmax')
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer='adam',
+loss='sparse_categorical_crossentropy',
+metrics=['accuracy']
+)
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+epochs=20,
+batch_size=128,
+validation_split=0.1
+)
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy)
+print("Test Accuracy (%):", test_accuracy * 100)
+
+Plot training and validation accuracy
+plt.plot(history.history['accuracy'], label='Training Accuracy')
+plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
+
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.title('LeNet-5 Model Accuracy')
+plt.legend()
+plt.show()
+
+Select one test image
+index = 10
+
+Make prediction
+prediction = model.predict(
+X_test[index:index+1],
+verbose=0
+)
+
+Get predicted digit
+predicted_digit = np.argmax(prediction)
+
+Display the image
+plt.imshow(X_test[index].squeeze(), cmap='gray')
+plt.title(
+"Actual: " + str(y_test[index]) +
+" | Predicted: " + str(predicted_digit)
+)
+plt.axis('off')
+plt.show()
+
+print("Predicted Digit:", predicted_digit)
+
+───
+
+8. Handwritten Digit Classification using AlexNet
+Implement an adapted AlexNet architecture to classify handwritten digits (0–9).
+
+import numpy as np
+import matplotlib.pyplot as plt
+import tensorflow as tf
+import os
+
+Load MNIST dataset from folders
+DATA_DIR = "D:/MNIST"
+
+X_train, y_train = [], []
+X_test, y_test = [], []
+
+for digit in range(10):
+
+folder = DATA_DIR + "/" + str(digit)
+
+images = os.listdir(folder)
+
+# Shuffle images inside each digit folder
+np.random.seed(42)
+np.random.shuffle(images)
+
+for i in range(100):
+image = tf.keras.utils.load_img(
+folder + "/" + images[i],
+color_mode="grayscale",
+target_size=(227, 227)
+)
+
+image = tf.keras.utils.img_to_array(image)
+
+if i < 80:
+X_train.append(image)
+y_train.append(digit)
+else:
+X_test.append(image)
+y_test.append(digit)
+
+X_train = np.array(X_train, dtype="float32")
+y_train = np.array(y_train)
+
+X_test = np.array(X_test, dtype="float32")
+y_test = np.array(y_test)
+
+print("Training:", X_train.shape)
+print("Testing:", X_test.shape)
+
+Display sample images
+plt.figure(figsize=(10, 3))
+
+for i in range(5):
+plt.subplot(1, 5, i + 1)
+plt.imshow(X_train[i].squeeze(), cmap="gray")
+plt.title("Digit: " + str(y_train[i]))
+plt.axis("off")
+
+plt.show()
+
+Normalize images
+X_train = X_train / 255.0
+X_test = X_test / 255.0
+
+Build AlexNet model
+model = tf.keras.models.Sequential([
+
+tf.keras.layers.Input(shape=(227, 227, 1)),
+
+# C1
+tf.keras.layers.Conv2D(96, (11, 11), strides=4, activation="relu"),
+tf.keras.layers.MaxPooling2D((3, 3), strides=2),
+
+# C2
+tf.keras.layers.Conv2D(256, (5, 5), padding="same", activation="relu"),
+tf.keras.layers.MaxPooling2D((3, 3), strides=2),
+
+# C3
+tf.keras.layers.Conv2D(384, (3, 3), padding="same", activation="relu"),
+
+# C4
+tf.keras.layers.Conv2D(384, (3, 3), padding="same", activation="relu"),
+
+# C5
+tf.keras.layers.Conv2D(256, (3, 3), padding="same", activation="relu"),
+tf.keras.layers.MaxPooling2D((3, 3), strides=2),
+
+# Flatten
+tf.keras.layers.Flatten(),
+
+# Fully Connected Layers
+tf.keras.layers.Dense(4096, activation="relu"),
+tf.keras.layers.Dropout(0.5),
+
+tf.keras.layers.Dense(4096, activation="relu"),
+tf.keras.layers.Dropout(0.5),
+
+# Output
+tf.keras.layers.Dense(10, activation="softmax")
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+Shuffle training data
+indices = np.random.permutation(len(X_train))
+
+X_train = X_train[indices]
+y_train = y_train[indices]
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+epochs=5,
+batch_size=64,
+validation_split=0.2
+)
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy)
+print("Test Accuracy (%):", test_accuracy * 100)
+
+Plot accuracy
+plt.plot(history.history['accuracy'], label='Training Accuracy')
+plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.title('AlexNet Model Accuracy')
+plt.legend()
+plt.show()
+
+Predict a test image
+index = 10
+
+prediction = model.predict(
+X_test[index:index+1],
+verbose=0
+)
+
+predicted_digit = np.argmax(prediction)
+
+plt.imshow(X_test[index].squeeze(), cmap="gray")
+
+plt.title(
+"Actual: " + str(y_test[index]) +
+" | Predicted: " + str(predicted_digit)
+)
+
+plt.axis("off")
+plt.show()
+
+print("Predicted Digit:", predicted_digit)
+
+Save model
+model.save("alexnet_digits.keras")
+
+print("Model saved successfully!")
+
+───
+
+9. Image Classification using Simplified VGG-16
+
+Design and train a simplified VGG-16 Convolutional Neural Network to classify multi-
+class color images (10 categories).
+
+import numpy as np
+import matplotlib.pyplot as plt
+import tensorflow as tf
+import os
+
+DATA_DIR = "D:/CIFAR10"
+
+classes = [
+"airplane", "automobile", "bird", "cat", "deer",
+"dog", "frog", "horse", "ship", "truck"
+]
+
+X_train, y_train = [], []
+X_test, y_test = [], []
+
+for label, class_name in enumerate(classes):
+
+folder = os.path.join(DATA_DIR, class_name)
+
+images = [
+f for f in os.listdir(folder)
+if f.lower().endswith((".jpg", ".jpeg", ".png", ".bmp"))
+ ]
+
+np.random.shuffle(images)
+
+for i in range(400):
+
+image = tf.keras.utils.load_img(
+os.path.join(folder, images[i]),
+color_mode="rgb",
+target_size=(32, 32)
+)
+
+image = tf.keras.utils.img_to_array(image)
+
+if i < 320:
+X_train.append(image)
+y_train.append(label)
+else:
+X_test.append(image)
+y_test.append(label)
+
+X_train = np.array(X_train, dtype="float32")
+y_train = np.array(y_train)
+
+X_test = np.array(X_test, dtype="float32")
+y_test = np.array(y_test)
+
+print("Training:", X_train.shape)
+print("Testing:", X_test.shape)
+
+X_train = X_train.astype("float32") / 255.0
+X_test = X_test.astype("float32") / 255.0
+
+print("Minimum:", X_train.min())
+print("Maximum:", X_train.max())
+
+plt.figure(figsize=(12, 4))
+
+for i in range(5):
+plt.subplot(1, 5, i + 1)
+
+plt.imshow(X_train[i])
+plt.title(classes[y_train[i]])
+plt.axis("off")
+
+plt.show()
+
+model = tf.keras.models.Sequential([
+tf.keras.layers.Input(shape=(32, 32, 3)),
+
+# Data augmentation
+tf.keras.layers.RandomFlip("horizontal"),
+tf.keras.layers.RandomTranslation(0.1, 0.1),
+
+# Block 1
+tf.keras.layers.Conv2D(32, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(32, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.MaxPooling2D((2,2)),
+
+# Block 2
+tf.keras.layers.Conv2D(64, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(64, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.MaxPooling2D((2,2)),
+
+# Block 3
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+
+# Block 4
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+
+# Block 5
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Conv2D(128, (3,3), padding="same", activation="relu"),
+tf.keras.layers.BatchNormalization(),
+
+# Classification
+tf.keras.layers.GlobalAveragePooling2D(),
+tf.keras.layers.Dense(128, activation="relu"),
+tf.keras.layers.Dropout(0.4),
+tf.keras.layers.Dense(10, activation="softmax")
+])
+
+model.compile(
+optimizer="adam",
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+indices = np.random.permutation(len(X_train))
+
+X_train = X_train[indices]
+y_train = y_train[indices]
+
+history = model.fit(
+X_train,
+y_train,
+epochs=25,
+batch_size=128,
+validation_split=0.2
+)
+
+test_loss, test_accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy)
+print("Test Accuracy (%):", test_accuracy * 100)
+
+plt.plot(history.history["accuracy"], label="Training Accuracy")
+plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+plt.title("VGG-16 Model Accuracy")
+
+plt.legend()
+plt.show()
+
+index = 10
+
+prediction = model.predict(
+X_test[index:index+1],
+verbose=0
+)
+
+predicted_class = np.argmax(prediction)
+
+plt.imshow(X_test[index])
+
+plt.title(
+"Actual: " + classes[y_test[index]] +
+" | Predicted: " + classes[predicted_class]
+)
+
+plt.axis("off")
+plt.show()
+
+print("Predicted Class:", classes[predicted_class])
+
+model.save("vgg16_cifar10.keras")
+
+print("Model saved successfully!")
+
+───
+
+10. Single Inception Cell Implementation
+Implement a single Inception module (multi-branch convolutional cell).
+
+import tensorflow as tf
+from tensorflow.keras import layers, Model
+import numpy as np
+import matplotlib.pyplot as plt
+import os
+
+DATA_DIR = "D:/CIFAR10"
+IMG_SIZE = (32, 32)
+IMAGES_PER_CLASS = 1000
+SEED = 42
+
+np.random.seed(SEED)
+tf.random.set_seed(SEED)
+
+classes = [
+"airplane", "automobile", "bird", "cat", "deer",
+"dog", "frog", "horse", "ship", "truck"
+]
+
+X_train, y_train = [], []
+X_test, y_test = [], []
+
+for label, class_name in enumerate(classes):
+
+folder = os.path.join(DATA_DIR, class_name)
+
+images = os.listdir(folder)
+np.random.shuffle(images)
+
+count = min(IMAGES_PER_CLASS, len(images))
+
+for i in range(count):
+
+img_path = os.path.join(folder, images[i])
+
+img = tf.keras.utils.load_img(
+img_path,
+target_size=IMG_SIZE
+)
+
+img = tf.keras.utils.img_to_array(img)
+
+if i < int(0.8 * count):
+X_train.append(img)
+y_train.append(label)
+else:
+X_test.append(img)
+y_test.append(label)
+
+X_train = np.array(X_train, dtype="float32")
+y_train = np.array(y_train)
+
+X_test = np.array(X_test, dtype="float32")
+y_test = np.array(y_test)
+
+Mix the classes
+order = np.random.permutation(len(X_train))
+X_train, y_train = X_train[order], y_train[order]
+
+print("Training:", X_train.shape)
+print("Testing:", X_test.shape)
+
+Normalize images
+X_train = X_train / 255.0
+X_test = X_test / 255.0
+
+Inception module
+def inception_module(input_layer):
+
+# Branch 1: 1x1 Convolution
+branch1 = layers.Conv2D(
+32, (1, 1), padding="same", activation="relu"
+)(input_layer)
+
+# Branch 2: 1x1 + 3x3 Convolution
+branch2 = layers.Conv2D(
+32, (1, 1), padding="same", activation="relu"
+)(input_layer)
+
+branch2 = layers.Conv2D(
+64, (3, 3), padding="same", activation="relu"
+)(branch2)
+
+# Branch 3: 1x1 + 5x5 Convolution
+branch3 = layers.Conv2D(
+16, (1, 1), padding="same", activation="relu"
+)(input_layer)
+
+branch3 = layers.Conv2D(
+32, (5, 5), padding="same", activation="relu"
+)(branch3)
+
+# Branch 4: Max Pooling + 1x1 Convolution
+branch4 = layers.MaxPooling2D(
+(3, 3), strides=1, padding="same"
+)(input_layer)
+
+branch4 = layers.Conv2D(
+32, (1, 1), padding="same", activation="relu"
+)(branch4)
+
+# Combine all branches
+output = layers.Concatenate()(
+[branch1, branch2, branch3, branch4]
+)
+
+output = layers.BatchNormalization()(output)
+
+return output
+
+Build model
+inputs = layers.Input(shape=(32, 32, 3))
+
+Data augmentation
+x = layers.RandomFlip("horizontal")(inputs)
+x = layers.RandomTranslation(0.1, 0.1)(x)
+
+x = inception_module(x)
+
+Classification layers
+x = layers.MaxPooling2D((4, 4))(x)
+x = layers.Flatten()(x)
+x = layers.Dropout(0.4)(x)
+
+x = layers.Dense(128, activation="relu")(x)
+x = layers.Dropout(0.3)(x)
+
+outputs = layers.Dense(10, activation="softmax")(x)
+
+model = Model(inputs, outputs)
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+Callbacks
+callbacks = [
+tf.keras.callbacks.EarlyStopping(
+monitor="val_accuracy",
+patience=8,
+restore_best_weights=True
+),
+tf.keras.callbacks.ReduceLROnPlateau(
+monitor="val_loss",
+factor=0.5,
+patience=3
+),
+]
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+epochs=20,
+batch_size=32,
+validation_split=0.2,
+callbacks=callbacks
+)
+
+Plot accuracy and loss
+plt.figure(figsize=(12, 4))
+
+plt.subplot(1, 2, 1)
+plt.plot(history.history["accuracy"], label="Training")
+plt.plot(history.history["val_accuracy"], label="Validation")
+plt.title("Model Accuracy")
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(history.history["loss"], label="Training")
+plt.plot(history.history["val_loss"], label="Validation")
+plt.title("Model Loss")
+plt.legend()
+
+plt.show()
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy)
+
+Predict an image
+index = 0
+
+image = X_test[index]
+true_label = y_test[index]
+
+prediction = model.predict(
+np.expand_dims(image, axis=0),
+verbose=0
+)
+
+predicted_label = np.argmax(prediction[0])
+confidence = prediction[0][predicted_label]
+
+plt.imshow(image)
+plt.axis("off")
+
+plt.title(
+f"Actual: {classes[true_label]}\n"
+f"Predicted: {classes[predicted_label]} ({confidence:.2%})"
+)
+
+plt.show()
+
+print("Predicted class:", classes[predicted_label])
+print("Confidence:", f"{confidence:.2%}")
+
+───
+
+11. Transfer Learning with InceptionV3
+
+Apply Transfer Learning using a pre-trained InceptionV3 base model to classify a 10-
+class color image dataset.
+
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+import tensorflow as tf
+
+DATA_DIR = "D:/CIFAR10"
+IMG_SIZE = (128, 128) # InceptionV3 minimum is 75x75; 128x128 is fast on CPU
+IMAGES_PER_CLASS = 100 # 80 train + 20 test per class
+
+classes = [
+"airplane", "automobile", "bird", "cat", "deer",
+"dog", "frog", "horse", "ship", "truck"
+]
+
+X_train, y_train, X_test, y_test = [], [], [], []
+
+for label, class_name in enumerate(classes):
+folder = os.path.join(DATA_DIR, class_name)
+images = [
+f for f in os.listdir(folder)
+if f.lower().endswith((".jpg", ".jpeg", ".png", ".bmp"))
+ ]
+np.random.shuffle(images)
+
+for i in range(IMAGES_PER_CLASS):
+img = tf.keras.utils.load_img(
+os.path.join(folder, images[i]),
+target_size=IMG_SIZE
+)
+img = tf.keras.utils.img_to_array(img)
+
+if i < int(IMAGES_PER_CLASS * 0.8):
+X_train.append(img)
+y_train.append(label)
+else:
+X_test.append(img)
+y_test.append(label)
+
+X_train = np.array(X_train, dtype="float32")
+y_train = np.array(y_train)
+X_test = np.array(X_test, dtype="float32")
+y_test = np.array(y_test)
+
+Shuffle training data
+idx = np.random.permutation(len(X_train))
+X_train, y_train = X_train[idx], y_train[idx]
+
+print("Training:", X_train.shape, "Testing:", X_test.shape)
+
+Display sample images
+plt.figure(figsize=(10, 4))
+for i in range(8):
+plt.subplot(2, 4, i + 1)
+plt.imshow(X_train[i].astype("uint8"))
+plt.title(classes[y_train[i]])
+plt.axis("off")
+plt.tight_layout()
+plt.show()
+
+Keep a copy of raw test images for plotting predictions later
+X_test_raw = X_test.copy()
+
+Scale pixels to [-1, 1] as expected by InceptionV3
+X_train = tf.keras.applications.inception_v3.preprocess_input(X_train)
+X_test = tf.keras.applications.inception_v3.preprocess_input(X_test)
+
+Load pretrained InceptionV3 without its top classification layer
+base_model = tf.keras.applications.InceptionV3(
+weights="imagenet",
+include_top=False,
+input_shape=(IMG_SIZE[0], IMG_SIZE[1], 3)
+)
+
+Freeze pretrained layers
+base_model.trainable = False
+
+Add custom classification head for 10 classes
+inputs = tf.keras.Input(shape=(IMG_SIZE[0], IMG_SIZE[1], 3))
+x = base_model(inputs, training=False)
+x = tf.keras.layers.GlobalAveragePooling2D()(x)
+x = tf.keras.layers.Dense(128, activation="relu")(x)
+x = tf.keras.layers.Dropout(0.3)(x)
+outputs = tf.keras.layers.Dense(10, activation="softmax")(x)
+
+model = tf.keras.Model(inputs, outputs)
+
+model.compile(
+optimizer=tf.keras.optimizers.Adam(learning_rate=0.001),
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+model.summary()
+
+base_model.trainable = False
+
+print("Is the pretrained base trainable?", base_model.trainable)
+
+Train model
+history = model.fit(
+X_train, y_train,
+validation_split=0.2,
+epochs=5,
+batch_size=32
+)
+
+plt.plot(history.history["accuracy"], label="Training Accuracy")
+plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+plt.title("InceptionV3 Transfer Learning Accuracy")
+plt.legend()
+plt.show()
+
+test_loss, test_acc = model.evaluate(X_test, y_test)
+print(f"Test Accuracy: {test_acc * 100:.2f}%")
+
+Predict first 8 test images
+preds = np.argmax(model.predict(X_test[:8], verbose=0), axis=1)
+
+plt.figure(figsize=(12, 5))
+for i in range(8):
+plt.subplot(2, 4, i + 1)
+plt.imshow(X_test_raw[i].astype("uint8"))
+plt.title(f"Pred: {classes[preds[i]]}\nActual: {classes[y_test[i]]}")
+plt.axis("off")
+plt.tight_layout()
+plt.show()
+
+Compile model
+model.compile(
+optimizer=tf.keras.optimizers.Adam(learning_rate=0.001),
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+validation_split=0.2,
+epochs=5,
+batch_size=16
+)
+
+Plot training and validation accuracy
+plt.plot(history.history["accuracy"], label="Training Accuracy")
+plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+plt.title("InceptionV3 Transfer Learning")
+
+plt.legend()
+plt.show()
+
+Evaluate on test data
+test_loss, test_accuracy = model.evaluate(X_test, y_test)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", f"{test_accuracy * 100:.2f}%")
+
+test_loss, test_acc = model.evaluate(X_test, y_test)
+
+print("Test Accuracy:", test_acc * 100, "%")
+print("Test Loss:", test_loss)
+
+Make predictions on sample images
+predictions = model.predict(X_test[:8], verbose=0)
+
+predicted_classes = np.argmax(predictions, axis=1)
+
+plt.figure(figsize=(12, 5))
+
+for i in range(8):
+
+plt.subplot(2, 4, i + 1)
+
+plt.imshow(X_test_raw[i].astype("uint8"))
+
+plt.title(
+"Predicted: " + classes[predicted_classes[i]] +
+"\nActual: " + classes[y_test[i]]
+)
+
+plt.axis("off")
+
+plt.tight_layout()
+plt.show()
+
+Save the trained model
+model.save("inceptionv3_cifar10.keras")
+
+print("Model saved successfully!")
+
+───
+
+12. Proof/Demonstration of the Vanishing Gradient
+Problem
+Experimentally demonstrate and prove the Vanishing Gradient problem in a deep
+Artificial Neural Network.
+
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+
+Path of Breast Cancer CSV file
+file_path = "C:/Users/Kandarp Malkan/OneDrive/Desktop/DL_Material/breast-cancer.csv"
+file_path = "Z:/brest-cancer.csv" FOR THE LAB/ EXAM ENVIRONMENT
+
+Load CSV file
+df = pd.read_csv(file_path)
+
+Display first 5 rows
+print(df.head())
+
+print("Dataset Shape:", df.shape)
+print("\nColumns:")
+print(df.columns)
+
+Convert diagnosis into numerical values
+df["diagnosis"] = df["diagnosis"].map({
+"M": 1,
+"B": 0
+})
+
+print(df["diagnosis"].value_counts())
+
+Separate features and target
+X = df.drop(columns=["diagnosis"])
+y = df["diagnosis"]
+
+print("Features shape:", X.shape)
+print("Target shape:", y.shape)
+
+Convert features to numeric
+X = X.apply(pd.to_numeric, errors="coerce")
+
+Remove rows containing missing values
+X = X.dropna()
+
+Keep target values corresponding to remaining rows
+y = y.loc[X.index]
+
+print("Final X shape:", X.shape)
+print("Final y shape:", y.shape)
+
+Split dataset into training and testing data
+X_train, X_test, y_train, y_test = train_test_split(
+X,
+y,
+test_size=0.2,
+random_state=42,
+stratify=y
+)
+
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+Standardize the features
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+X_test = scaler.transform(X_test)
+
+print("Scaling completed.")
+
+Build deep neural network with sigmoid activation
+model = tf.keras.Sequential([
+
+tf.keras.layers.Input(shape=(X_train.shape[1],)),
+
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+tf.keras.layers.Dense(64, activation="sigmoid"),
+
+tf.keras.layers.Dense(1, activation="sigmoid")
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="binary_crossentropy",
+metrics=["accuracy"]
+)
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+validation_split=0.2,
+epochs=10,
+batch_size=32,
+verbose=1
+)
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(
+X_test,
+y_test,
+verbose=0
+)
+
+print("Test Loss:", test_loss)
+print("Test Accuracy:", test_accuracy)
+
+Plot training and validation loss
+plt.figure(figsize=(8, 5))
+
+plt.plot(history.history["loss"], label="Training Loss")
+plt.plot(history.history["val_loss"], label="Validation Loss")
+
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+plt.title("Training and Validation Loss")
+
+plt.legend()
+plt.show()
+
+───
+
+13. Batch Normalization in an Artificial Neural Network
+Implement and evaluate the impact of Batch Normalization on training stability and
+convergence in an ANN.
+
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+Path of Iris CSV file
+file_path = "C:/Users/Kandarp Malkan/OneDrive/Desktop/DL_Material/iris.csv"
+file_path = "Z:/iris.csv" FOR THE LAB/ EXAM ENVIRONMENT
+
+Load CSV file
+df = pd.read_csv(file_path)
+
+Display first 5 rows
+df.head()
+
+print("Dataset Shape:", df.shape)
+
+print("\nColumn Names:")
+print(df.columns)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+Input features
+X = df[
+[
+"sepal_length",
+"sepal_width",
+"petal_length",
+"petal_width"
+ ]
+]
+
+Target
+y = df["species"]
+
+print("Features:")
+print(X.head())
+
+print("\nTarget:")
+print(y.head())
+
+Label encoding
+label_encoder = LabelEncoder()
+
+y_encoded = label_encoder.fit_transform(y)
+
+print("\nClass Names:")
+print(label_encoder.classes_)
+
+Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+X,
+y_encoded,
+test_size=0.20,
+random_state=42,
+stratify=y_encoded
+)
+
+print("Training data:", X_train.shape)
+print("Testing data :", X_test.shape)
+
+Feature standardization
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+
+X_test = scaler.transform(X_test)
+
+print("Feature standardization completed.")
+
+Build Batch Normalization model
+model = tf.keras.Sequential([
+
+tf.keras.layers.Input(shape=(4,)),
+
+tf.keras.layers.Dense(32),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Activation("relu"),
+
+tf.keras.layers.Dense(16),
+tf.keras.layers.BatchNormalization(),
+tf.keras.layers.Activation("relu"),
+
+tf.keras.layers.Dense(3, activation="softmax")
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="sparse_categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+print("Model compiled successfully.")
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+validation_split=0.20,
+epochs=20,
+batch_size=16,
+verbose=1
+)
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(
+X_test,
+y_test,
+verbose=0
+)
+
+print("Test Loss:", test_loss)
+
+print(
+"Test Accuracy: {:.2f}%".format(
+test_accuracy * 100
+)
+)
+
+Plot training and validation accuracy
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+history.history["accuracy"],
+label="Training Accuracy"
+)
+
+plt.plot(
+history.history["val_accuracy"],
+label="Validation Accuracy"
+)
+
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+
+plt.title("Training and Validation Accuracy")
+
+plt.legend()
+plt.grid(True)
+
+plt.show()
+
+Plot training and validation loss
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+history.history["loss"],
+label="Training Loss"
+)
+
+plt.plot(
+history.history["val_loss"],
+label="Validation Loss"
+)
+
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+
+plt.title("Training and Validation Loss")
+
+plt.legend()
+plt.grid(True)
+
+plt.show()
+
+Predict test data
+y_pred_probability = model.predict(X_test)
+
+Select class having the highest probability
+y_pred = np.argmax(
+y_pred_probability,
+axis=1
+)
+
+print("Predicted Classes:")
+print(y_pred)
+
+print("\nActual Classes:")
+print(y_test)
+
+Display class mapping
+print("Class Mapping:")
+
+for i, class_name in enumerate(label_encoder.classes_):
+print(i, "=", class_name)
+
+Confusion matrix
+cm = confusion_matrix(y_test, y_pred)
+
+disp = ConfusionMatrixDisplay(
+confusion_matrix=cm,
+display_labels=label_encoder.classes_
+)
+
+disp.plot()
+
+plt.title("Iris Classification - Confusion Matrix")
+
+plt.show()
+
+───
+
+14. Node Dropout Regularization in an Artificial Neural
+Network
+Apply Node Dropout regularization in an ANN to observe its effect on overfitting and
+generalization.
+
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+
+Path of Iris CSV file
+file_path = "C:/Users/Kandarp Malkan/OneDrive/Desktop/DL_Material/iris.csv"
+file_path = "Z:/iris.csv" FOR THE LAB/ EXAM ENVIRONMENT
+
+Load dataset
+df = pd.read_csv(file_path)
+
+Display first 5 rows
+df.head()
+
+print("Dataset Shape:", df.shape)
+
+print("\nColumn Names:")
+print(df.columns)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+Input features
+X = df[
+[
+"sepal_length",
+"sepal_width",
+"petal_length",
+"petal_width"
+ ]
+]
+
+Target
+y = df["species"]
+
+print("Input Features:")
+print(X.head())
+
+print("\nTarget:")
+print(y.head())
+
+label_encoder = LabelEncoder()
+
+y_encoded = label_encoder.fit_transform(y)
+
+print("Encoded Labels:")
+print(y_encoded[:10])
+
+print("\nClass Names:")
+print(label_encoder.classes_)
+
+One-hot encoding
+y_onehot = tf.keras.utils.to_categorical(
+y_encoded,
+num_classes=3
+)
+
+print("One-Hot Encoded Target:")
+print(y_onehot[:5])
+
+Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+X,
+y_onehot,
+test_size=0.20,
+random_state=42,
+stratify=y_encoded
+)
+
+print("Training data:", X_train.shape)
+print("Testing data :", X_test.shape)
+
+Feature scaling
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+
+X_test = scaler.transform(X_test)
+
+print("Feature normalization completed.")
+
+Build Dropout model
+dropout_model = tf.keras.Sequential([
+
+tf.keras.layers.Input(shape=(4,)),
+
+tf.keras.layers.Dense(32, activation="relu"),
+tf.keras.layers.Dropout(0.3),
+
+tf.keras.layers.Dense(16, activation="relu"),
+tf.keras.layers.Dropout(0.3),
+
+tf.keras.layers.Dense(3, activation="softmax")
+])
+
+dropout_model.summary()
+
+Compile model
+dropout_model.compile(
+optimizer="adam",
+loss="categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+print("Dropout model compiled successfully.")
+
+Train model
+dropout_history = dropout_model.fit(
+X_train,
+y_train,
+validation_split=0.20,
+epochs=20,
+batch_size=16,
+verbose=1
+)
+
+Evaluate model
+test_loss, test_accuracy = dropout_model.evaluate(
+X_test,
+y_test,
+verbose=0
+)
+
+print("Test Loss:", test_loss)
+
+print(
+"Test Accuracy: {:.2f}%".format(
+test_accuracy * 100
+)
+)
+
+Plot training and validation accuracy
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+dropout_history.history["accuracy"],
+label="Training Accuracy"
+)
+
+plt.plot(
+dropout_history.history["val_accuracy"],
+label="Validation Accuracy"
+)
+
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+
+plt.title("Training vs Validation Accuracy - Dropout Model")
+
+plt.legend()
+plt.grid(True)
+
+plt.show()
+
+Plot training and validation loss
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+dropout_history.history["loss"],
+label="Training Loss"
+)
+
+plt.plot(
+dropout_history.history["val_loss"],
+label="Validation Loss"
+)
+
+plt.xlabel("Epoch")
+plt.ylabel("Loss")
+
+plt.title("Training vs Validation Loss - Dropout Model")
+
+plt.legend()
+plt.grid(True)
+
+plt.show()
+
+───
+
+15. Binary Classification using MLP
+Build a Multi-Layer Perceptron (MLP) to perform binary classification on a tabular
+dataset.
+
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+Path of Breast Cancer CSV file
+file_path = "C:/Users/Kandarp Malkan/OneDrive/Desktop/DL_Material/breast-cancer.csv"
+file_path = "Z:/breast-cancer.csv" FOR THE LAB/ EXAM ENVIRONMENT
+
+Load dataset
+df = pd.read_csv(file_path)
+
+Display first 5 rows
+df.head()
+
+Display dataset information
+print("Dataset Shape:", df.shape)
+
+print("\nColumn Names:")
+print(df.columns.tolist())
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+Remove any unnamed index column if present
+df = df.loc[:, ~df.columns.str.contains("^Unnamed")]
+
+print("Updated Dataset Shape:", df.shape)
+print(df.head())
+
+Convert diagnosis into numerical values
+df["diagnosis"] = df["diagnosis"].map({
+"M": 0,
+"B": 1
+})
+
+print("Target values:")
+print(df["diagnosis"].value_counts())
+
+Input features
+X = df.drop(columns=["diagnosis"])
+
+Target
+y = df["diagnosis"]
+
+print("Number of features:", X.shape[1])
+print("X shape:", X.shape)
+print("y shape:", y.shape)
+
+Convert features to numeric
+X = X.apply(pd.to_numeric, errors="coerce")
+
+Remove rows containing missing values
+X = X.dropna()
+
+Keep corresponding target values
+y = y.loc[X.index]
+
+print("Final X shape:", X.shape)
+print("Final y shape:", y.shape)
+
+Split dataset into training and testing data
+X_train, X_test, y_train, y_test = train_test_split(
+X,
+y,
+test_size=0.20,
+random_state=42,
+stratify=y
+)
+
+print("Training data:", X_train.shape)
+print("Testing data :", X_test.shape)
+
+Feature standardization
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+
+X_test = scaler.transform(X_test)
+
+print("Feature standardization completed.")
+
+Build MLP model
+model = tf.keras.Sequential([
+
+tf.keras.layers.Input(shape=(30,)),
+
+tf.keras.layers.Dense(32, activation="relu"),
+
+tf.keras.layers.Dense(16,activation="relu"),
+
+tf.keras.layers.Dense(1,activation="sigmoid")
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="binary_crossentropy",
+metrics=["accuracy"]
+)
+
+print("Model compiled successfully.")
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+validation_split=0.20,
+epochs=20,
+batch_size=16,
+verbose=1
+)
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(
+X_test,
+y_test,
+verbose=0
+)
+
+print("Test Loss:", test_loss)
+
+print(
+"Test Accuracy: {:.2f}%".format(
+test_accuracy * 100
+)
+)
+
+Predict probabilities
+y_probability = model.predict(X_test)
+
+Convert probabilities into binary predictions
+y_pred = (y_probability >= 0.5).astype(int).flatten()
+
+print("Predicted Classes:")
+print(y_pred[:10])
+
+print("\nActual Classes:")
+print(y_test.values[:10])
+
+Confusion matrix
+cm = confusion_matrix(y_test,y_pred)
+
+disp = ConfusionMatrixDisplay(
+confusion_matrix=cm,
+display_labels=["Malignant", "Benign"]
+)
+
+disp.plot()
+
+plt.title("Breast Cancer Classification - Confusion Matrix")
+
+plt.show()
+
+Plot training and validation accuracy
+plt.figure(figsize=(8, 5))
+
+plt.plot(
+history.history["accuracy"],
+label="Training Accuracy"
+)
+
+plt.plot(
+history.history["val_accuracy"],
+label="Validation Accuracy"
+)
+
+plt.xlabel("Epoch")
+plt.ylabel("Accuracy")
+
+plt.title("Training and Validation Accuracy")
+
+plt.legend()
+plt.grid(True)
+
+plt.show()
+
+───
+
+16. Regression using MLP
+Develop a Multi-Layer Perceptron (MLP) regression model to predict continuous
+numerical outcomes.
+
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_squared_error
+
+Path of dataset
+file_path = "C:/Users/Kandarp Malkan/OneDrive/Desktop/DL_Material/placement.csv"
+file_path = "Z:/placement.csv" FOR THE LAB/EXAM ENVIRONMENT
+
+Load CSV file
+df = pd.read_csv(file_path)
+
+Display first 5 rows
+df.head()
+
+Display dataset information
+print("Dataset Shape:", df.shape)
+
+print("\nColumn Names:")
+print(df.columns)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+Select input features and target
+X = df[["CGPA", "IQ", "EQ"]]
+
+y = df["Package"]
+
+print("Input features:")
+print(X.head())
+
+print("\nTarget:")
+print(y.head())
+
+Split dataset into training and testing data
+X_train, X_test, y_train, y_test = train_test_split(
+X,
+y,
+test_size=0.20,
+random_state=42
+)
+
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+Feature scaling
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+
+X_test = scaler.transform(X_test)
+
+print("Feature scaling completed.")
+
+Build MLP regression model
+model = tf.keras.Sequential([
+
+tf.keras.layers.Input(shape=(3,)),
+
+tf.keras.layers.Dense(16, activation="relu"),
+
+tf.keras.layers.Dense(8, activation="relu"),
+
+tf.keras.layers.Dense(1, activation="linear")
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="mean_squared_error",
+metrics=["mse"]
+)
+
+print("Model compiled successfully.")
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+validation_split=0.20,
+epochs=20,
+batch_size=16,
+verbose=1
+)
+
+Evaluate model
+test_loss, test_mse = model.evaluate(
+X_test,
+y_test,
+verbose=0
+)
+
+print("Test Loss:", test_loss)
+print("Test MSE:", test_mse)
+
+Make predictions
+y_pred = model.predict(X_test)
+
+Compare actual and predicted packages
+comparison = pd.DataFrame({
+"Actual Package": y_test.values,
+"Predicted Package": y_pred.flatten()
+})
+
+print(comparison.head(10))
+
+───
+
+17. Multiclass Classification using MLP
+Build a Multi-Layer Perceptron (MLP) to perform multiclass classification on a tabular
+dataset.
+
+import pandas as pd
+import numpy as np
+import tensorflow as tf
+import matplotlib.pyplot as plt
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, LabelEncoder
+from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+
+Path of Iris CSV file
+file_path = "C:/Users/Kandarp Malkan/OneDrive/Desktop/DL_Material/iris.csv"
+file_path = "Z:/iris.csv" FOR THE LAB/ EXAM ENVIRONMENT
+
+Load CSV file
+df = pd.read_csv(file_path)
+
+Display first 5 rows
+df.head()
+
+print("Dataset Shape:", df.shape)
+
+print("\nColumn Names:")
+print(df.columns)
+
+print("\nFirst 5 Rows:")
+print(df.head())
+
+Input features
+X = df[
+["sepal_length",
+"sepal_width",
+"petal_length",
+"petal_width"]
+]
+
+Target
+y = df["species"]
+
+print("Features:")
+print(X.head())
+
+print("\nTarget:")
+print(y.head())
+
+label_encoder = LabelEncoder()
+
+y_encoded = label_encoder.fit_transform(y)
+
+print("Encoded Classes:")
+print(y_encoded[:10])
+
+print("\nClass Names:")
+print(label_encoder.classes_)
+
+One-hot encoding for multiclass classification
+y_onehot = tf.keras.utils.to_categorical(
+y_encoded,
+num_classes=3
+)
+
+y_onehot[:5]
+
+Split dataset
+X_train, X_test, y_train, y_test = train_test_split(
+X,
+y_onehot,
+test_size=0.20,
+random_state=42,
+stratify=y_encoded
+)
+
+print("Training data:", X_train.shape)
+print("Testing data :", X_test.shape)
+
+Feature scaling
+scaler = StandardScaler()
+
+X_train = scaler.fit_transform(X_train)
+
+X_test = scaler.transform(X_test)
+
+print("Feature scaling completed.")
+
+Build MLP classification model
+model = tf.keras.Sequential([
+
+tf.keras.layers.Input(shape=(4,)),
+
+tf.keras.layers.Dense(16, activation="relu"),
+
+tf.keras.layers.Dense(8, activation="relu"),
+
+tf.keras.layers.Dense(3, activation="softmax")
+])
+
+model.summary()
+
+Compile model
+model.compile(
+optimizer="adam",
+loss="categorical_crossentropy",
+metrics=["accuracy"]
+)
+
+print("Model compiled successfully.")
+
+Train model
+history = model.fit(
+X_train,
+y_train,
+validation_split=0.20,
+epochs=20,
+batch_size=16,
+verbose=1
+)
+
+Evaluate model
+test_loss, test_accuracy = model.evaluate(
+X_test,
+y_test,
+verbose=0
+)
+
+print("Test Loss:", test_loss)
+
+print(
+"Test Accuracy: {:.2f}%".format(
+test_accuracy * 100
+)
+)
+
+Make predictions
+y_pred_probability = model.predict(X_test)
+
+Convert probabilities into class numbers
+y_pred = np.argmax(
+y_pred_probability,
+axis=1
+)
+
+Convert actual one-hot values into class numbers
+y_actual = np.argmax(
+y_test,
+axis=1
+)
+
+print("Predicted Classes:")
+print(y_pred)
+
+print("\nActual Classes:")
+print(y_actual)
+
+Display class mapping
+print("Class Mapping:")
+
+for i, class_name in enumerate(label_encoder.classes_):
+print(i, "=", class_name)
+
+Confusion matrix
+cm = confusion_matrix(y_test, y_pred)
+
+disp = ConfusionMatrixDisplay(
+confusion_matrix=cm,
+display_labels=label_encoder.classes_
+)
+
+disp.plot()
+
+plt.title("Iris Species Confusion Matrix")
+
+plt.show()
